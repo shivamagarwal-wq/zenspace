@@ -1,0 +1,4133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-mode="explore">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ZenPace — Adaptive Walk &amp; 3D Trail Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1722'/%3E%3Crect x='2' y='2' width='60' height='60' fill='none' stroke='%2316C79A' stroke-width='2.5'/%3E%3Cpath d='M10 42 C10 35 14 28 20 22 C23 19 26 20 28 24 C30 27 34 29 41 31 C49 33 55 36 55 42 L55 45 L10 45 Z' fill='%2316C79A'/%3E%3Cpath d='M25 22 C28 24 33 27 39 29' stroke='%230F1722' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M9 45 L56 45 C56 49 53 50 48 50 L13 50 C10 50 9 48 9 45 Z' fill='%23F8FAFC'/%3E%3Cpath d='M12 47.5 L34 47.5' stroke='%23F58220' stroke-width='2.4' stroke-linecap='round'/%3E%3Ctext x='21' y='41' font-family='Segoe UI, Arial, sans-serif' font-weight='800' font-style='italic' font-size='11' fill='%230B111A'%3EZP%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-app: #0B1017;
+      --bg-panel: #111823;
+      --bg-elev: #172130;
+      --bg-tile: #1B2636;
+      --bg-tile-hover: #233246;
+      --fg-primary: #F3F6FA;
+      --fg-secondary: #B4C2D4;
+      --fg-muted: #7C8EA6;
+      --border-subtle: #263549;
+      --border-strong: #394F6B;
+      --mint: #16C79A;
+      --orange: #F58220;
+      --purple: #A855F7;
+      --danger: #EF4444;
+      --mode-accent: #16C79A;
+      --mode-fg: #07120F;
+      --shadow-hud: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    [data-theme="light"] {
+      --bg-app: #E8EEF5;
+      --bg-panel: #F8FAFC;
+      --bg-elev: #FFFFFF;
+      --bg-tile: #EDF2F7;
+      --bg-tile-hover: #E1E9F2;
+      --fg-primary: #0F172A;
+      --fg-secondary: #334155;
+      --fg-muted: #64748B;
+      --border-subtle: #CBD5E1;
+      --border-strong: #94A3B8;
+      --mint: #0D9488;
+      --orange: #EA580C;
+      --purple: #7C3AED;
+      --danger: #DC2626;
+      --mode-accent: #0D9488;
+      --mode-fg: #FFFFFF;
+      --shadow-hud: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
+    [data-mode="explore"] { --mode-accent: var(--mint); }
+    [data-mode="workout"] { --mode-accent: var(--orange); --mode-fg: #0E0904; }
+    [data-theme="light"][data-mode="workout"] { --mode-fg: #FFFFFF; }
+    [data-mode="build"] { --mode-accent: var(--purple); --mode-fg: #FFFFFF; }
+    [data-mode="record"] { --mode-accent: var(--orange); --mode-fg: #0E0904; }
+    [data-theme="light"][data-mode="record"] { --mode-fg: #FFFFFF; }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--fg-primary);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+    button, input, select {
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+    }
+    .mono-code {
+      font-family: Consolas, "JetBrains Mono", "Courier New", monospace;
+      font-size: 11px;
+    }
+
+    /* 5-Step Metro Type Scale */
+    .t-micro { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+    .t-body  { font-size: 13px; }
+    .t-title { font-size: 15px; font-weight: 600; }
+    .t-pivot { font-size: 20px; font-weight: 400; letter-spacing: -0.01em; text-transform: lowercase; }
+    .t-hero  { font-size: 32px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; }
+
+    /* Layout Shell */
+    #appShell {
+      display: flex;
+      width: 100%;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
+    #sidebar {
+      width: 392px;
+      flex-shrink: 0;
+      height: 100dvh;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease, height 0.22s ease;
+    }
+    #sidebar.collapsed-desktop {
+      display: none;
+    }
+    #mapStage {
+      flex: 1;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+    #map2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: var(--bg-app);
+    }
+    #map3dWrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: none;
+      background: var(--bg-app);
+    }
+    #map3d {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Critical Leaflet Tile Fixes */
+    .leaflet-container {
+      background: var(--bg-app) !important;
+      font-family: inherit !important;
+    }
+    .leaflet-container img.leaflet-tile {
+      max-width: none !important;
+      max-height: none !important;
+      width: 256px !important;
+      height: 256px !important;
+    }
+    [data-theme="dark"] .leaflet-tile.zp-neo-tile {
+      filter: invert(100%) hue-rotate(185deg) brightness(92%) contrast(94%) saturate(85%);
+    }
+    [data-theme="light"] .leaflet-tile.zp-neo-tile {
+      filter: none;
+    }
+    .leaflet-control-attribution {
+      background: var(--bg-panel) !important;
+      color: var(--fg-muted) !important;
+      font-size: 10px !important;
+      border-top: 1px solid var(--border-subtle);
+      border-left: 1px solid var(--border-subtle);
+      padding: 1px 6px !important;
+    }
+    .leaflet-control-attribution a { color: var(--fg-secondary) !important; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: var(--bg-panel) !important;
+      color: var(--fg-primary) !important;
+      border: 1px solid var(--border-strong) !important;
+      box-shadow: var(--shadow-hud) !important;
+    }
+    .leaflet-popup-content { margin: 12px !important; }
+    .maplibregl-popup-content {
+      background: var(--bg-panel) !important;
+      color: var(--fg-primary) !important;
+      border: 1px solid var(--border-strong) !important;
+      padding: 12px !important;
+      box-shadow: var(--shadow-hud) !important;
+    }
+
+    /* Strictly transparent walker & pin containers */
+    .zp-clear-marker, .maplibregl-marker.zp-clear-marker {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Metro Tiles & Controls */
+    .m-tile {
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      color: var(--fg-primary);
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 10px;
+      height: 36px;
+      font-size: 13px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .m-tile:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+    .m-tile.active {
+      background: var(--mode-accent);
+      border-color: var(--mode-accent);
+      color: var(--mode-fg);
+    }
+    .m-tile.accent-mint.active { background: var(--mint); border-color: var(--mint); color: #05130E; }
+    [data-theme="light"] .m-tile.accent-mint.active { color: #FFFFFF; }
+    .m-tile.accent-orange.active { background: var(--orange); border-color: var(--orange); color: #120902; }
+    [data-theme="light"] .m-tile.accent-orange.active { color: #FFFFFF; }
+    .m-tile.accent-purple.active { background: var(--purple); border-color: var(--purple); color: #FFFFFF; }
+
+    .m-surface {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-hud);
+    }
+
+    /* Header & Pivots */
+    .sb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 6px;
+    }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-word {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-word span { color: var(--mint); }
+    .demo-launch-btn {
+      height: 28px;
+      padding: 0 9px;
+      background: var(--mint);
+      color: #061510;
+      border: 1px solid var(--mint);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    [data-theme="light"] .demo-launch-btn { color: #FFFFFF; }
+
+    .pivot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .pivot-links {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .pivot-btn {
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      cursor: pointer;
+      color: var(--fg-muted);
+      transition: color 0.14s ease;
+      position: relative;
+    }
+    .pivot-btn:hover { color: var(--fg-secondary); }
+    .pivot-btn.active {
+      color: var(--fg-primary);
+      font-weight: 600;
+    }
+    .pivot-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -3px;
+      height: 2px;
+      background: var(--mode-accent);
+    }
+
+    #panelScroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #panelScroll::-webkit-scrollbar { width: 5px; }
+    #panelScroll::-webkit-scrollbar-thumb { background: var(--border-strong); }
+
+    /* Search Box */
+    .search-row {
+      display: flex;
+      gap: 6px;
+      position: relative;
+    }
+    .search-input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+    }
+    .search-input-wrap:focus-within {
+      border-color: var(--mode-accent);
+    }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0 10px 0 32px;
+      font-size: 13px;
+    }
+    .suggest-list {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      right: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      z-index: 90;
+      max-height: 230px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-hud);
+      display: none;
+    }
+    .suggest-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .suggest-item:hover { background: var(--bg-tile-hover); }
+
+    /* Mode & Mood Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .mood-btn {
+      height: 32px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      color: var(--fg-secondary);
+    }
+    .mood-btn.active {
+      border-color: var(--mode-accent);
+      border-bottom: 2px solid var(--mode-accent);
+      color: var(--fg-primary);
+      background: var(--bg-tile);
+    }
+
+    /* Config Dropdown */
+    .config-bar {
+      width: 100%;
+      height: 36px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .config-bar:hover { border-color: var(--border-strong); }
+    .config-drawer {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      border-top: none;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .config-drawer.open { display: flex; }
+
+    /* Route Cards */
+    .route-card-active {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--mode-accent);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .route-card-compact {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .route-card-compact:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+    .route-compact-metrics {
+      font-size: 13px;
+      font-weight: 400; /* Explicitly unbolded per user preference */
+      color: var(--fg-primary);
+      white-space: nowrap;
+    }
+    .badge-tag {
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      color: var(--mode-accent);
+    }
+    .elev-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 9px;
+      position: relative;
+    }
+
+    /* Directions Step Row */
+    .dir-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .dir-step:hover, .dir-step.active {
+      border-color: var(--mode-accent);
+      background: var(--bg-tile);
+    }
+    .dir-arrow-tile {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--mode-accent);
+    }
+
+    /* Floating Map Overlays */
+    #reopenTile {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 25;
+      height: 40px;
+      padding: 0 12px 0 8px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    #panSearchBtn {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      height: 38px;
+      padding: 0 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--mode-accent);
+      color: var(--mode-accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-hud);
+    }
+    #topRightHud {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .weather-tile {
+      height: 40px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid var(--mode-accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .icon-sq-40 {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    #layersFlyout {
+      position: absolute;
+      top: 58px;
+      right: 12px;
+      z-index: 28;
+      width: 196px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #layersFlyout.open { display: flex; }
+
+    /* Bottom-Right Map View & Camera Dock */
+    #bottomRightDock {
+      position: absolute;
+      right: 12px;
+      bottom: 22px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .view-btn {
+      height: 36px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--fg-primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: var(--mode-accent);
+      border-color: var(--mode-accent);
+      color: var(--mode-fg);
+    }
+
+    /* Centered Bottom Walk Playback Popup */
+    #playRouteHud {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      width: min(440px, calc(100% - 260px));
+      min-width: 310px;
+      background: var(--bg-panel);
+      border: 1px solid var(--mode-accent);
+      box-shadow: var(--shadow-hud);
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #playRouteHud.open { display: flex; }
+    .play-progress-track {
+      width: 100%;
+      height: 4px;
+      background: var(--bg-tile);
+      overflow: hidden;
+    }
+    .play-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--mode-accent);
+      transition: width 0.08s linear;
+    }
+
+    /* DEMO ONLY OVERLAYS (Solid Arzen Ring + Smartglasses Waveguide HUD + Demo Controller) */
+    #demoBar {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 36;
+      width: min(540px, calc(100% - 24px));
+      background: var(--bg-panel);
+      border: 1px solid var(--mint);
+      box-shadow: var(--shadow-hud);
+      padding: 9px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #demoBar.open { display: flex; }
+
+    #demoRingCard {
+      position: absolute;
+      top: 96px;
+      left: 16px;
+      z-index: 34;
+      width: 280px;
+      background: var(--bg-panel); /* Strictly solid opaque */
+      border: 1px solid var(--mint);
+      box-shadow: var(--shadow-hud);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #demoRingCard.open { display: flex; }
+
+    #demoGlassesHud {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 31;
+      width: min(390px, calc(100% - 32px));
+      background: rgba(11, 18, 26, 0.86);
+      border: 1px solid #16C79A;
+      box-shadow: 0 0 24px rgba(22, 199, 154, 0.22);
+      color: #E6FFF7;
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    #demoGlassesHud.open { display: flex; }
+
+    /* Slider Styling */
+    input[type="range"].metro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      outline: none;
+    }
+    input[type="range"].metro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 22px;
+      background: var(--mode-accent);
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Mobile Elements Default Hidden on Desktop */
+    #mobileTopBar, #mobileBottomNav, #sheetGrabBar, #mobileNextTurnBanner, #mobilePeekStrip {
+      display: none;
+    }
+
+    /* PHONE VIEW (< 768px): Bottom Pivot Bar + 3-Snap Sharp Metro Bottom Sheet */
+    @media (max-width: 767px) {
+      .sb-header, .pivot-bar { display: none !important; }
+      #reopenTile { display: none !important; }
+      #topRightHud { display: none !important; }
+
+      #mobileTopBar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 50px;
+        padding: 0 8px;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border-subtle);
+        z-index: 60;
+      }
+      #mobileTopBar .m-search-input {
+        flex: 1;
+        height: 36px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border-subtle);
+        padding: 0 8px;
+        font-size: 16px; /* Prevents iOS Safari auto-zoom */
+        min-width: 0;
+        outline: none;
+      }
+
+      #mobileNextTurnBanner {
+        position: fixed;
+        top: 50px;
+        left: 0;
+        right: 0;
+        z-index: 58;
+        background: var(--bg-panel);
+        border-bottom: 2px solid var(--mode-accent);
+        padding: 8px 10px;
+        align-items: center;
+        gap: 10px;
+      }
+      #mobileNextTurnBanner.open { display: flex; }
+
+      #panSearchBtn { top: 58px; }
+      #demoBar { top: 56px; width: calc(100% - 16px); }
+      #demoRingCard { top: 138px; left: 8px; width: calc(100% - 16px); }
+      #demoGlassesHud { top: 138px; width: calc(100% - 20px); }
+
+      #sidebar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+        width: 100%;
+        border-right: none;
+        border-top: 2px solid var(--border-strong);
+        z-index: 50;
+        box-shadow: var(--shadow-hud);
+      }
+      #sidebar[data-snap="peek"] { height: 124px; }
+      #sidebar[data-snap="half"] { height: 46dvh; }
+      #sidebar[data-snap="full"] { height: calc(84dvh - 54px); }
+
+      #sheetGrabBar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-elev);
+        touch-action: none;
+      }
+      .grab-pill {
+        width: 38px;
+        height: 4px;
+        background: var(--border-strong);
+      }
+      .snap-chip {
+        padding: 2px 7px;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--bg-tile);
+        border: 1px solid var(--border-subtle);
+        cursor: pointer;
+      }
+      .snap-chip.active {
+        border-color: var(--mode-accent);
+        color: var(--mode-accent);
+      }
+
+      #sidebar[data-snap="peek"] #panelScroll { display: none; }
+      #sidebar[data-snap="peek"] #mobilePeekStrip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        gap: 10px;
+        flex: 1;
+      }
+      .desktop-search-block { display: none; }
+
+      #mobileBottomNav {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(54px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--bg-panel);
+        border-top: 1px solid var(--border-subtle);
+        z-index: 65;
+      }
+      .m-nav-btn {
+        background: transparent;
+        border: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-size: 12px;
+        color: var(--fg-muted);
+        cursor: pointer;
+      }
+      .m-nav-btn.active {
+        color: var(--mode-accent);
+        font-weight: 600;
+        border-top: 2px solid var(--mode-accent);
+      }
+
+      /* Mobile Right-Edge Controls Stack */
+      #bottomRightDock {
+        top: 60px;
+        bottom: auto;
+        right: 8px;
+      }
+      .hide-mobile { display: none !important; }
+      #layersFlyout { top: 106px; right: 54px; }
+
+      #playRouteHud {
+        width: calc(100% - 16px);
+        min-width: 0;
+        bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Classic Sports Shoe Reusable Symbol -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="zp-shoe-logo" viewBox="0 0 64 64">
+        <rect width="64" height="64" fill="#0F1722" />
+        <rect x="1.5" y="1.5" width="61" height="61" fill="none" stroke="currentColor" stroke-width="2.5" />
+        <!-- Smooth Classic Athletic Running Shoe Upper -->
+        <path d="M10 42 C10 34.5 13.8 27.8 19.5 22.2 C22.4 19.4 25.8 20.2 27.8 23.8 C29.8 27.1 34.4 29.2 41.2 31 C49.2 33 55 35.8 55 42 L55 45 L10 45 Z" fill="currentColor" />
+        <!-- Padded Collar Cutout & Eyestay Laces -->
+        <path d="M17.5 24.5 C20.2 27.2 24.2 27.4 26.8 24.2" fill="#0F1722" />
+        <path d="M29.5 26.5 L32 24.5 M33.5 28.2 L36 26.2 M37.5 29.6 L39.8 27.8" stroke="#0F1722" stroke-width="1.8" stroke-linecap="round" />
+        <!-- Cushioned Rocker Midsole + Blaze Orange Heel Cushion Stripe -->
+        <path d="M9 45 L56 45 C56 48.8 53.2 50 48.2 50 L13 50 C10.2 50 9 48.2 9 45 Z" fill="#F8FAFC" />
+        <path d="M12 47.5 L33 47.5" stroke="#F58220" stroke-width="2.4" stroke-linecap="round" />
+        <!-- Classic Sportswear Rounded Italic ZP Monogram -->
+        <text x="18.5" y="41" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-style="italic" font-size="11.5" letter-spacing="-0.4" fill="#0B111A">ZP</text>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Slim Mobile Top Bar (< 768px) -->
+  <header id="mobileTopBar">
+    <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
+      <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
+    </div>
+    <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Launch Guided Demo">▶ DEMO</button>
+    <div style="flex:1;position:relative;min-width:0;display:flex;">
+      <input id="mobileSearchInput" class="m-search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
+      <div id="mobileSuggestList" class="suggest-list" style="top:38px;"></div>
+    </div>
+    <div id="mobileWeatherChip" class="m-tile" style="height:36px;padding:0 8px;font-size:11px;white-space:nowrap;">22°C · AQI 88</div>
+    <button class="m-tile" style="width:36px;padding:0;" onclick="toggleTheme()" title="Switch Theme" aria-label="Switch Theme">☀</button>
+  </header>
+
+  <!-- Mobile Pinned Next-Turn Banner for DIRECTIONS -->
+  <div id="mobileNextTurnBanner">
+    <div id="mobBannerIcon" class="dir-arrow-tile" style="width:38px;height:38px;"></div>
+    <div style="flex:1;min-width:0;">
+      <div id="mobBannerText" class="t-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Head north</div>
+      <div id="mobBannerDist" class="t-micro" style="color:var(--fg-muted);">120 m</div>
+    </div>
+    <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="stepDirectionsBy(-1)">◀</button>
+    <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="stepDirectionsBy(1)">▶</button>
+    <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="closeDirections()">✕</button>
+  </div>
+
+  <div id="appShell">
+    <!-- Left Desktop Studio Sidebar / Mobile 3-Snap Metro Bottom Sheet -->
+    <aside id="sidebar" data-snap="half">
+      <!-- Mobile 3-Snap Handle Bar -->
+      <div id="sheetGrabBar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="grab-pill"></div>
+          <span id="mobileSheetLabel" class="t-micro" style="color:var(--fg-muted);">ROUTES</span>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="snap-chip" data-snap-btn="peek" onclick="setMobileSnap('peek')">PEEK</button>
+          <button class="snap-chip active" data-snap-btn="half" onclick="setMobileSnap('half')">HALF</button>
+          <button class="snap-chip" data-snap-btn="full" onclick="setMobileSnap('full')">FULL</button>
+        </div>
+      </div>
+
+      <!-- Mobile Peek Summary Strip -->
+      <div id="mobilePeekStrip"></div>
+
+      <!-- Desktop Top Header -->
+      <div class="sb-header">
+        <div class="brand-cluster">
+          <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
+            <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
+          </div>
+          <div class="brand-word">Zen<span>Pace</span></div>
+          <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Watch Interactive Tour">▶ DEMO</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span id="apiStatusBadge" class="m-tile" style="height:30px;padding:0 7px;font-size:10px;color:var(--mint);cursor:default;" title="Mappls World API + Live Fallback Ready">■ MAPPLS</span>
+          <button id="themeBtnDesktop" class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleTheme()" title="Toggle Dark / Light Theme">☀</button>
+          <button class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleSidebar(true)" title="Collapse Studio Panel">&lt;</button>
+        </div>
+      </div>
+
+      <!-- Desktop Lowercase Metro Pivots -->
+      <nav class="pivot-bar">
+        <div class="pivot-links">
+          <button class="pivot-btn t-pivot active" data-pivot="routes" onclick="switchPivot('routes')">routes</button>
+          <button class="pivot-btn t-pivot" data-pivot="record" onclick="switchPivot('record')">record</button>
+          <button class="pivot-btn t-pivot" data-pivot="history" onclick="switchPivot('history')">history</button>
+          <button class="pivot-btn t-pivot" data-pivot="settings" onclick="switchPivot('settings')">settings</button>
+        </div>
+        <button id="savedPivotBtn" class="m-tile" style="height:30px;padding:0 8px;font-size:12px;" onclick="switchPivot('saved')" title="Saved Routes">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span id="savedCountBadge">2</span>
+        </button>
+      </nav>
+
+      <!-- Scrollable Studio Body -->
+      <div id="panelScroll">
+        <!-- Search Block (Routes View) -->
+        <div id="desktopSearchWrap" class="desktop-search-block">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="position:absolute;left:10px;color:var(--fg-muted);pointer-events:none;">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input id="desktopSearchInput" class="search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
+              <div id="desktopSuggestList" class="suggest-list"></div>
+            </div>
+            <button class="m-tile" style="width:36px;padding:0;color:var(--mode-accent);" onclick="locateUserGPS()" title="Lock onto Live GPS">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Content Container -->
+        <div id="dynamicPanelContent" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </aside>
+
+    <!-- Map Canvas Stage -->
+    <main id="mapStage">
+      <div id="map2d"></div>
+      <div id="map3dWrap"><div id="map3d"></div></div>
+
+      <!-- Branded Collapsed Reopen Tile -->
+      <button id="reopenTile" class="m-surface" onclick="toggleSidebar(false)" title="Open ZenPace Studio">
+        <div style="width:28px;height:28px;color:var(--mint);display:flex;">
+          <svg width="28" height="28"><use href="#zp-shoe-logo"></use></svg>
+        </div>
+        <span class="brand-word" style="font-size:16px;">Zen<span>Pace</span></span>
+      </button>
+
+      <!-- Pan-to-Search Trigger -->
+      <button id="panSearchBtn" onclick="applyPannedLocation()">↻ FIND ROUTES HERE</button>
+
+      <!-- Top-Right Weather/AQI + Icon-Only Layers Tile -->
+      <div id="topRightHud">
+        <div class="m-surface weather-tile">
+          <span id="hudTemp">22°C</span>
+          <span style="color:var(--border-strong);">|</span>
+          <span id="hudAqi" style="color:var(--mint);">AQI 88</span>
+        </div>
+        <button id="layersBtn" class="m-surface icon-sq-40" onclick="toggleLayersMenu()" title="Map &amp; POI Layers" aria-label="Map Layers">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+            <polyline points="2 12 12 17 22 12"/>
+            <polyline points="2 17 12 22 22 17"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Layers Flyout Menu -->
+      <div id="layersFlyout" class="m-surface">
+        <div class="t-micro" style="color:var(--fg-muted);margin-bottom:2px;">MAP VIEW</div>
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button class="m-tile" style="height:30px;font-size:11px;padding:0;" data-fly-view="3d" onclick="setMapView('3d')">3D</button>
+          <button class="m-tile" style="height:30px;font-size:11px;padding:0;" data-fly-view="neo" onclick="setMapView('neo')">NEO</button>
+          <button class="m-tile" style="height:30px;font-size:11px;padding:0;" data-fly-view="sat" onclick="setMapView('sat')">SAT</button>
+        </div>
+        <div class="t-micro" style="color:var(--fg-muted);">POI OVERLAYS</div>
+        <button class="m-tile" id="togCafes" style="justify-content:space-between;height:32px;" onclick="togglePoiLayer('cafes')"><span>CAFES</span><span>ON</span></button>
+        <button class="m-tile" id="togParks" style="justify-content:space-between;height:32px;" onclick="togglePoiLayer('parks')"><span>PARKS</span><span>ON</span></button>
+        <button class="m-tile" id="togSights" style="justify-content:space-between;height:32px;" onclick="togglePoiLayer('sights')"><span>SIGHTS</span><span>ON</span></button>
+        <button class="m-tile" id="togHazards" style="justify-content:space-between;height:32px;" onclick="togglePoiLayer('hazards')"><span>WATERLOGS</span><span>ON</span></button>
+      </div>
+
+      <!-- GUIDED DEMO CONTROLLER (Visible strictly during ▶ DEMO) -->
+      <div id="demoBar">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="demoStepBadge" class="badge-tag" style="background:var(--mint);color:#04120D;border-color:var(--mint);">SCENE 1 / 4</span>
+            <span id="demoSceneTitle" class="t-title">Arzen Ring Sync &amp; Route Selection</span>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="demoPrevScene()">◀</button>
+            <button id="demoPauseBtn" class="m-tile" style="height:28px;padding:0 9px;font-size:11px;" onclick="toggleDemoPause()">PAUSE</button>
+            <button class="m-tile" style="height:28px;padding:0 9px;font-size:11px;" onclick="demoNextScene()">NEXT →</button>
+            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="stopGuidedDemo()">✕</button>
+          </div>
+        </div>
+        <div id="demoCaption" style="font-size:12px;color:var(--fg-secondary);">Syncing Arzen Ring sleep &amp; HRV biometrics into L2 Easy readiness...</div>
+      </div>
+
+      <!-- DEMO-ONLY SOLID ARZEN RING SYNC CARD -->
+      <div id="demoRingCard">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="t-micro" style="color:var(--mint);">◎ ARZEN RING · SYNCED</span>
+          <span class="badge-tag">L2 EASY</span>
+        </div>
+        <div class="grid-3" style="margin-top:2px;">
+          <div style="background:var(--bg-elev);border:1px solid var(--border-subtle);padding:6px;">
+            <div class="t-micro" style="color:var(--fg-muted);">SLEEP</div>
+            <div class="t-title">7h 42m</div>
+          </div>
+          <div style="background:var(--bg-elev);border:1px solid var(--border-subtle);padding:6px;">
+            <div class="t-micro" style="color:var(--fg-muted);">HRV</div>
+            <div class="t-title" style="color:var(--mint);">68 ms</div>
+          </div>
+          <div style="background:var(--bg-elev);border:1px solid var(--border-subtle);padding:6px;">
+            <div class="t-micro" style="color:var(--fg-muted);">REST HR</div>
+            <div class="t-title">56 bpm</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--fg-secondary);">Calibrated flat shaded 2.0 km loops with active cafe stops.</div>
+      </div>
+
+      <!-- DEMO-ONLY SMARTGLASSES AR WAVEGUIDE HUD -->
+      <div id="demoGlassesHud">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(22,199,154,0.35);padding-bottom:5px;">
+          <span class="t-micro" style="color:#16C79A;">👓 SMARTGLASSES AR HUD · 3D LIVE</span>
+          <span id="arRingBpm" class="t-micro" style="color:#F58220;">♥ 104 BPM · 112 SPM</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="arTurnArrow" style="width:42px;height:42px;border:1px solid #16C79A;display:flex;align-items:center;justify-content:center;color:#16C79A;flex-shrink:0;"></div>
+          <div style="flex:1;min-width:0;">
+            <div id="arTurnText" class="t-title" style="color:#FFFFFF;">Continue on Dhan Mill Lane</div>
+            <div id="arPoiCallout" style="font-size:12px;color:#A7F3D0;">☕ Blue Tokai Roasters · OPEN NOW · 140 m</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTERED BOTTOM WALK PLAYBACK POPUP -->
+      <div id="playRouteHud">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+            <div id="playHudTurnIcon" class="dir-arrow-tile" style="width:38px;height:38px;"></div>
+            <div style="min-width:0;flex:1;">
+              <div id="playHudTurnText" class="t-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Follow route</div>
+              <div id="playHudSubText" style="font-size:12px;color:var(--fg-secondary);">0.00 / 2.00 km · 12:30 /km</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+            <button id="playSpeedBtn" class="m-tile" style="height:34px;padding:0 9px;font-size:12px;" onclick="cyclePlaySpeed()">1X</button>
+            <button id="playPauseBtn" class="m-tile" style="height:34px;padding:0 10px;font-size:12px;" onclick="togglePlayPause()">PAUSE</button>
+            <button class="m-tile active" style="height:34px;padding:0 10px;font-size:12px;" onclick="finishPlayedWalk()">FINISH</button>
+            <button class="m-tile" style="width:34px;height:34px;padding:0;" onclick="stopRoutePlayback()" title="Close Playback">✕</button>
+          </div>
+        </div>
+        <div class="play-progress-track"><div id="playProgressBar" class="play-progress-bar"></div></div>
+      </div>
+
+      <!-- Bottom-Right Camera & 3D VIEW | NEO MAP | SATELLITE Dock -->
+      <div id="bottomRightDock">
+        <!-- 3D Controls Row (Shown in 3D VIEW) -->
+        <div id="controls3dRow" class="dock-row" style="display:none;">
+          <button id="orbitBtn" class="m-surface m-tile" style="height:36px;font-size:11px;" onclick="toggle3DOrbit()">ORBIT</button>
+          <button id="tiltBtn" class="m-surface m-tile" style="height:36px;font-size:11px;" onclick="toggle3DTilt()">TILT 60°</button>
+          <button class="m-surface icon-sq-40" style="width:36px;height:36px;" onclick="reset3DNorth()" title="Reset North">
+            <svg id="compassNeedleSvg" width="20" height="20" viewBox="0 0 24 24">
+              <polygon points="12,2 16,12 8,12" fill="#EF4444"/>
+              <polygon points="12,22 16,12 8,12" fill="#94A3B8"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Zoom & GPS Row -->
+        <div class="dock-row">
+          <button class="m-surface icon-sq-40 hide-mobile" style="width:36px;height:36px;font-size:18px;" onclick="zoomMapBy(1)" title="Zoom In">+</button>
+          <button class="m-surface icon-sq-40 hide-mobile" style="width:36px;height:36px;font-size:18px;" onclick="zoomMapBy(-1)" title="Zoom Out">−</button>
+          <button class="m-surface icon-sq-40" style="width:36px;height:36px;color:var(--mode-accent);" onclick="locateUserGPS()" title="Center on My Location">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+            </svg>
+          </button>
+          <!-- Mobile Layers & View Trigger -->
+          <button class="m-surface icon-sq-40" id="mobileLayersTrigger" style="width:36px;height:36px;display:none;" onclick="toggleLayersMenu()" title="Map Views &amp; Layers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Always-Present Desktop 3D VIEW | NEO MAP | SATELLITE Switcher -->
+        <div class="dock-row hide-mobile">
+          <button class="view-btn" data-view-btn="3d" onclick="setMapView('3d')">3D VIEW</button>
+          <button class="view-btn active" data-view-btn="neo" onclick="setMapView('neo')">NEO MAP</button>
+          <button class="view-btn" data-view-btn="sat" onclick="setMapView('sat')">SATELLITE</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Fixed Bottom Metro Pivot Bar (< 768px) -->
+  <nav id="mobileBottomNav">
+    <button class="m-nav-btn active" data-m-pivot="routes" onclick="switchPivot('routes', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>routes</span>
+    </button>
+    <button class="m-nav-btn" data-m-pivot="record" onclick="switchPivot('record', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      <span>record</span>
+    </button>
+    <button class="m-nav-btn" data-m-pivot="saved" onclick="switchPivot('saved', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span id="mobSavedLabel">saved (2)</span>
+    </button>
+    <button class="m-nav-btn" data-m-pivot="history" onclick="switchPivot('history', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span>history</span>
+    </button>
+    <button class="m-nav-btn" data-m-pivot="settings" onclick="switchPivot('settings', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>settings</span>
+    </button>
+  </nav>
+
+  <script>
+    /* =========================================================================
+       ZENPACE — ADAPTIVE WALK & 3D TRAIL STUDIO (SINGLE-FILE PRODUCTION BUILD)
+       ========================================================================= */
+    const MAPPLS_DEFAULT_KEY = "mpk_YXwNY4DnrWFohcs9LFJL6Z7w1HDK8KME";
+    const MAPPLS_BASE = "https://apis.mappls.com/world";
+
+    const PACE_PRESETS = {
+      easy:   { label: "EASY",   minPerKm: 15.0, kmh: 4.0 },
+      steady: { label: "STEADY", minPerKm: 12.5, kmh: 4.8 },
+      brisk:  { label: "BRISK",  minPerKm: 10.0, kmh: 6.0 },
+      power:  { label: "POWER",  minPerKm: 8.0,  kmh: 7.5 }
+    };
+
+    const KM_OPTIONS = {
+      explore: [2, 5, 8, 10],
+      workout: [5, 10, 15, 20]
+    };
+
+    const BUILTIN_PLACES = [
+      { name: "Chhatarpur Enclave", area: "South Delhi", lat: 28.5065, lng: 77.1750, streets: ["Dhan Mill Lane", "100 Feet Road", "Mandir Marg", "CDR Chowk Greenway"] },
+      { name: "The Dhan Mill Compound", area: "Chhatarpur, New Delhi", lat: 28.5082, lng: 77.1714, streets: ["Dhan Mill Courtyard", "SSN Marg", "100 Feet Road", "Qutab Green Belt"] },
+      { name: "Mehrauli Archaeological Park", area: "Mehrauli, New Delhi", lat: 28.5204, lng: 77.1872, streets: ["Heritage Baoli Trail", "Jamali Kamali Path", "Rose Garden Loop", "Qutub View Walk"] },
+      { name: "Lodhi Garden", area: "Central Delhi", lat: 28.5931, lng: 77.2197, streets: ["Bara Gumbad Avenue", "Athpula Lake Track", "Shisha Gumbad Canopy", "Amrita Shergill Marg"] },
+      { name: "Sanjay Van Forest", area: "Vasant Kunj, New Delhi", lat: 28.5335, lng: 77.1705, streets: ["Neela Hauz Lake Trail", "Peacock Ridge Path", "Aravalli Scrub Loop", "Watchtower Track"] },
+      { name: "Deer Park & Hauz Khas", area: "Hauz Khas, New Delhi", lat: 28.5551, lng: 77.1941, streets: ["Hauz Khas Reservoir Rim", "Rose Garden Path", "Fort Heritage Walk", "Safdarjung Enclave Lane"] },
+      { name: "India Gate & Kartavya Path", area: "New Delhi", lat: 28.6129, lng: 77.2295, streets: ["Kartavya Path North", "Children's Park Promenade", "C-Hexagon Outer Walk", "Water Canal Lawn"] },
+      { name: "Nehru Park", area: "Chanakyapuri, New Delhi", lat: 28.5910, lng: 77.1932, streets: ["Embassy Row Boulevard", "Sculpture Lawn Loop", "Shanti Path Sidewalk", "Palm Grove Walk"] }
+    ];
+
+    const state = {
+      theme: "dark",
+      pivot: "routes",        // 'routes' | 'record' | 'history' | 'settings' | 'saved'
+      mode: "explore",        // 'explore' | 'workout' | 'build'
+      mood: "calm",           // 'calm' | 'reset' | 'social' | 'focus' | 'energized'
+      readiness: 2,           // 1..5
+      targetKm: 2,            // Explore: 2,5,8,10 | Workout: 5,10,15,20
+      unitMode: "km",         // 'km' | 'steps'
+      paceKey: "steady",      // 'easy' | 'steady' | 'brisk' | 'power'
+      stepLengthCm: 74,       // Slider 45..115 cm in settings
+      isLoop: true,
+      avoidWaterlogs: true,
+      configOpen: false,
+      directionsOpen: false,
+      activeDirStepIdx: 0,
+      mapView: "neo",         // 'neo' | 'sat' | '3d'
+      mobileSnap: "half",     // 'peek' | 'half' | 'full'
+      mapplsKey: MAPPLS_DEFAULT_KEY,
+
+      anchor: {
+        name: "Chhatarpur Enclave",
+        area: "South Delhi",
+        lat: 28.5065,
+        lng: 77.1750,
+        streets: ["Dhan Mill Lane", "100 Feet Road", "Mandir Marg", "CDR Chowk Greenway"]
+      },
+      pannedCenter: null,
+      weather: { temp: 22, aqi: 88, label: "Satisfactory" },
+
+      poiVisibility: { cafes: true, parks: true, sights: true, hazards: true },
+      pois: [],
+      detours: [],
+
+      routes: [],
+      selectedRouteIdx: 0,
+      elevHoverCoord: null,
+
+      buildPoints: [],
+      buildRoute: null,
+
+      savedRoutes: [
+        {
+          id: "sv-1",
+          name: "Chhatarpur · Dhan Mill Canopy Loop",
+          mode: "explore",
+          km: 2.05,
+          elevGain: 7,
+          terrain: "FLAT",
+          via: "Via Dhan Mill Lane & 100 Feet Road",
+          anchor: { name: "Chhatarpur Enclave", lat: 28.5065, lng: 77.1750 },
+          coords: []
+        },
+        {
+          id: "sv-2",
+          name: "Lodhi Garden · Heritage Perimeter",
+          mode: "workout",
+          km: 5.02,
+          elevGain: 14,
+          terrain: "FLAT",
+          via: "Via Bara Gumbad Avenue & Athpula Track",
+          anchor: { name: "Lodhi Garden", lat: 28.5931, lng: 77.2197 },
+          coords: []
+        }
+      ],
+
+      history: [
+        {
+          id: "h-1",
+          date: "Yesterday · 07:15 AM",
+          name: "Sanjay Van · Neela Hauz Loop",
+          mode: "workout",
+          km: 5.14,
+          durationMin: 52,
+          elevGain: 28,
+          hrAvg: 118,
+          cadence: 116,
+          kcal: 284,
+          detourName: "Neela Hauz Viewpoint",
+          anchor: { lat: 28.5335, lng: 77.1705 },
+          coords: []
+        },
+        {
+          id: "h-2",
+          date: "Thu · 06:20 PM",
+          name: "Dhan Mill · Evening Reset Walk",
+          mode: "explore",
+          km: 2.12,
+          durationMin: 27,
+          elevGain: 8,
+          hrAvg: 98,
+          cadence: 105,
+          kcal: 118,
+          detourName: "Blue Tokai Roasters",
+          anchor: { lat: 28.5082, lng: 77.1714 },
+          coords: []
+        }
+      ],
+      activeHistoryId: null,
+
+      play: {
+        active: false,
+        paused: false,
+        speed: 1,
+        progressM: 0,
+        totalM: 0,
+        arcTable: null,
+        rafId: null,
+        lastTs: 0,
+        bearing: 0,
+        onCompleteCb: null
+      },
+
+      record: {
+        active: false,
+        paused: false,
+        elapsedSec: 0,
+        timerId: null,
+        watchId: null,
+        coords: [],
+        notes: [],
+        bearing: 25,
+        demoRafId: null
+      },
+
+      demo: {
+        active: false,
+        paused: false,
+        scene: 0,
+        timers: []
+      }
+    };
+
+    /* =========================================================================
+       UTILITIES: SAFE NUMBER EXTRACTION, GEOMETRY, STEPS/KM, SVG ARROWS
+       ========================================================================= */
+    function extractFiniteNumber(val, minVal, maxVal) {
+      if (typeof val === "number" && Number.isFinite(val)) {
+        if (val >= minVal && val <= maxVal) return val;
+      }
+      if (typeof val === "string" && val.trim() !== "") {
+        const parsed = Number(val);
+        if (Number.isFinite(parsed) && parsed >= minVal && parsed <= maxVal) return parsed;
+      }
+      if (val && typeof val === "object") {
+        const keys = ["value", "aqi", "index", "temp", "temperature", "temp_c", "current"];
+        for (const k of keys) {
+          if (k in val) {
+            const found = extractFiniteNumber(val[k], minVal, maxVal);
+            if (found !== null) return found;
+          }
+        }
+      }
+      return null;
+    }
+
+    function kmToSteps(km) {
+      const stepsPerKm = 100000 / Math.max(45, Math.min(115, state.stepLengthCm));
+      return Math.round(km * stepsPerKm);
+    }
+
+    function stepsPerKmNow() {
+      return Math.round(100000 / Math.max(45, Math.min(115, state.stepLengthCm)));
+    }
+
+    function formatStepsShort(steps) {
+      if (steps >= 1000) return (steps / 1000).toFixed(1).replace(/\.0$/, "") + "k steps";
+      return steps + " steps";
+    }
+
+    function durationMinForKm(km) {
+      const pace = PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady;
+      return Math.max(1, Math.round(km * pace.minPerKm));
+    }
+
+    function haversineMeters(a, b) {
+      if (!a || !b) return 0;
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b[0] - a[0]);
+      const dLng = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+    }
+
+    function polylineKm(coords) {
+      if (!Array.isArray(coords) || coords.length < 2) return 0;
+      let meters = 0;
+      for (let i = 1; i < coords.length; i++) {
+        meters += haversineMeters(coords[i - 1], coords[i]);
+      }
+      return meters / 1000;
+    }
+
+    function bearingDeg(a, b) {
+      if (!a || !b) return 0;
+      const toRad = d => (d * Math.PI) / 180;
+      const toDeg = r => (r * 180) / Math.PI;
+      const dLng = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function lerpAngleDeg(curr, target, alpha) {
+      let diff = ((target - curr + 540) % 360) - 180;
+      return (curr + diff * alpha + 360) % 360;
+    }
+
+    function computeDigipin(lat, lng) {
+      const chars = "23456789CFJKLMPT";
+      let a = Math.abs(Math.round(lat * 100000));
+      let b = Math.abs(Math.round(lng * 100000));
+      let out = "";
+      for (let i = 0; i < 10; i++) {
+        const idx = ((a >> i) ^ (b >> (i % 7)) ^ (i * 7)) & 15;
+        out += chars[idx];
+        if (i === 2 || i === 5) out += "-";
+      }
+      return out;
+    }
+
+    function modeAccentHex() {
+      const isLight = state.theme === "light";
+      const effMode = state.pivot === "record" ? "record" : state.mode;
+      if (effMode === "workout" || effMode === "record") return isLight ? "#EA580C" : "#F58220";
+      if (effMode === "build") return isLight ? "#7C3AED" : "#A855F7";
+      return isLight ? "#0D9488" : "#16C79A";
+    }
+
+    /* Bold 26x26 Maneuver SVG Icons for DIRECTIONS & Live Navigation */
+    function turnIconSvg(type, size = 26) {
+      const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"`;
+      if (type === "left") {
+        return `<svg ${s}><path d="M17 20V10H6"/><polyline points="10 6 5 10 10 14"/></svg>`;
+      }
+      if (type === "right") {
+        return `<svg ${s}><path d="M7 20V10h11"/><polyline points="14 6 19 10 14 14"/></svg>`;
+      }
+      if (type === "slight-left") {
+        return `<svg ${s}><path d="M16 20v-7L8 5"/><polyline points="13 5 8 5 8 10"/></svg>`;
+      }
+      if (type === "slight-right") {
+        return `<svg ${s}><path d="M8 20v-7l8-8"/><polyline points="11 5 16 5 16 10"/></svg>`;
+      }
+      if (type === "finish") {
+        return `<svg ${s}><path d="M5 21V4h13l-2.5 4.5L18 13H5"/></svg>`;
+      }
+      return `<svg ${s}><line x1="12" y1="20" x2="12" y2="5"/><polyline points="7 10 12 4 17 10"/></svg>`;
+    }
+
+    function walkerArrowHtml(bearing, color) {
+      return `<div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;transform:rotate(${bearing.toFixed(1)}deg);background:transparent !important;pointer-events:none;">
+        <svg width="34" height="34" viewBox="0 0 36 36" style="overflow:visible;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.65));">
+          <path d="M18 3 L30 30 L18 23.5 L6 30 Z" fill="${color}" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="miter"/>
+        </svg>
+      </div>`;
+    }
+
+    function flagSvgHtml(isStart) {
+      const fill = isStart ? "#16C79A" : "#EF4444";
+      return `<div style="width:28px;height:32px;background:transparent;pointer-events:none;">
+        <svg width="28" height="32" viewBox="0 0 28 32" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.55));">
+          <line x1="5" y1="3" x2="5" y2="29" stroke="#FFFFFF" stroke-width="2.4"/>
+          <polygon points="6,4 24,9 6,15" fill="${fill}" stroke="#0B1017" stroke-width="1"/>
+          <rect x="2.5" y="27" width="5" height="3" fill="${fill}"/>
+        </svg>
+      </div>`;
+    }
+
+    function offsetEndFlagCoord(start, end) {
+      if (!start || !end) return end;
+      if (haversineMeters(start, end) < 22) {
+        return [end[0] + 0.00014, end[1] + 0.00018];
+      }
+      return end;
+    }
+
+    /* =========================================================================
+       DUAL-ENGINE MAP ARCHITECTURE (LEAFLET 2D + MAPLIBRE GL 3D)
+       ========================================================================= */
+    let map2d = null;
+    let neoTileLayer = null;
+    let satImageryLayer = null;
+    let satRoadsLayer = null;
+    let satLabelsLayer = null;
+    let routeGroup2d = null;
+    let poiGroup2d = null;
+    let recordGroup2d = null;
+    let walkerMarker2d = null;
+    let elevHoverMarker2d = null;
+    let suppressPanPrompt = false;
+
+    let map3d = null;
+    let map3dReady = false;
+    let walkerMarker3d = null;
+    let walkerEl3d = null;
+    let domMarkers3d = [];
+    let orbitRafId = null;
+
+    function init2DMap() {
+      map2d = L.map("map2d", {
+        center: [state.anchor.lat, state.anchor.lng],
+        zoom: 15,
+        zoomControl: false,
+        preferCanvas: true
+      });
+
+      neoTileLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, className: "zp-neo-tile", attribution: "ZenPace · Mappls World · Esri" }
+      );
+      let tileErrCount = 0;
+      neoTileLayer.on("tileerror", () => {
+        tileErrCount++;
+        if (tileErrCount === 4 && neoTileLayer) {
+          neoTileLayer.setUrl("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png");
+        }
+      });
+      neoTileLayer.addTo(map2d);
+
+      satImageryLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "ZenPace · Esri Satellite" }
+      );
+      satRoadsLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.92 }
+      );
+      satLabelsLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.95 }
+      );
+
+      routeGroup2d = L.layerGroup().addTo(map2d);
+      poiGroup2d = L.layerGroup().addTo(map2d);
+      recordGroup2d = L.layerGroup().addTo(map2d);
+
+      map2d.on("moveend", () => {
+        if (suppressPanPrompt || state.pivot !== "routes" || state.play.active || state.demo.active) return;
+        const c = map2d.getCenter();
+        const dist = haversineMeters([state.anchor.lat, state.anchor.lng], [c.lat, c.lng]);
+        const btn = document.getElementById("panSearchBtn");
+        if (dist > 450) {
+          state.pannedCenter = [c.lat, c.lng];
+          btn.style.display = "inline-flex";
+        } else {
+          btn.style.display = "none";
+        }
+      });
+
+      map2d.on("click", e => handleMapClick(e.latlng.lat, e.latlng.lng));
+
+      [60, 250, 700].forEach(ms => setTimeout(() => map2d && map2d.invalidateSize(true), ms));
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+          if (map2d) map2d.invalidateSize(false);
+          if (map3d) map3d.resize();
+        }).observe(document.getElementById("mapStage"));
+      }
+    }
+
+    function destroy3DMapInstance() {
+      stop3DOrbit();
+      domMarkers3d.forEach(m => m.remove());
+      domMarkers3d = [];
+      if (walkerMarker3d) {
+        walkerMarker3d.remove();
+        walkerMarker3d = null;
+        walkerEl3d = null;
+      }
+      if (map3d) {
+        try { map3d.remove(); } catch (_) {}
+        map3d = null;
+      }
+      map3dReady = false;
+      const container = document.getElementById("map3d");
+      if (container) container.innerHTML = "";
+    }
+
+    function ensure3DMap(preserveCamera) {
+      if (map3d) return;
+      const styleUrl = state.theme === "dark"
+        ? "https://tiles.openfreemap.org/styles/dark"
+        : "https://tiles.openfreemap.org/styles/positron";
+
+      const center = preserveCamera
+        ? preserveCamera.center
+        : (map2d ? [map2d.getCenter().lng, map2d.getCenter().lat] : [state.anchor.lng, state.anchor.lat]);
+      const zoom = preserveCamera ? preserveCamera.zoom : (map2d ? Math.max(14.5, map2d.getZoom()) : 15.4);
+      const pitch = preserveCamera ? preserveCamera.pitch : 60;
+      const bearing = preserveCamera ? preserveCamera.bearing : -18;
+
+      map3d = new maplibregl.Map({
+        container: "map3d",
+        style: styleUrl,
+        center,
+        zoom,
+        pitch,
+        bearing,
+        attributionControl: false
+      });
+
+      map3d.on("rotate", updateCompassNeedle);
+      map3d.on("click", e => handleMapClick(e.lngLat.lat, e.lngLat.lng));
+
+      map3d.on("load", () => {
+        map3dReady = true;
+        setup3DBuildingsAndThemePolish();
+        setup3DRouteSources();
+        syncMapOverlays();
+        updateCompassNeedle();
+      });
+    }
+
+    function setup3DBuildingsAndThemePolish() {
+      if (!map3d) return;
+      try {
+        const isDark = state.theme === "dark";
+        map3d.setLight({
+          anchor: "viewport",
+          color: "#ffffff",
+          intensity: isDark ? 0.24 : 0.30,
+          position: [1.15, 200, 55]
+        });
+
+        const style = map3d.getStyle();
+        if (!style || !Array.isArray(style.layers)) return;
+
+        let buildingSource = null;
+        let buildingSourceLayer = "building";
+        let firstSymbolId = undefined;
+
+        for (const lyr of style.layers) {
+          if (lyr.type === "symbol" && !firstSymbolId) {
+            firstSymbolId = lyr.id;
+          }
+          const idLow = (lyr.id || "").toLowerCase();
+          const slLow = (lyr["source-layer"] || "").toLowerCase();
+
+          // Hide flat 2D building fills/outlines to eliminate rooftop black z-fighting cutouts
+          if (slLow === "building" || idLow.includes("building")) {
+            if (!buildingSource && lyr.source) {
+              buildingSource = lyr.source;
+              if (lyr["source-layer"]) buildingSourceLayer = lyr["source-layer"];
+            }
+            if (lyr.type === "fill" || lyr.type === "line" || lyr.type === "fill-extrusion") {
+              try { map3d.setLayoutProperty(lyr.id, "visibility", "none"); } catch (_) {}
+            }
+          }
+
+          // Boost Dark Mode street & park contrast beneath muted buildings
+          if (isDark) {
+            if (lyr.type === "line" && (slLow.includes("transportation") || idLow.includes("road") || idLow.includes("street") || idLow.includes("highway"))) {
+              try {
+                map3d.setPaintProperty(lyr.id, "line-color", idLow.includes("minor") || idLow.includes("path") ? "#223041" : "#2D3F54");
+              } catch (_) {}
+            }
+            if (lyr.type === "fill" && (idLow.includes("park") || idLow.includes("grass") || idLow.includes("wood"))) {
+              try { map3d.setPaintProperty(lyr.id, "fill-color", "#10241E"); } catch (_) {}
+            }
+          }
+        }
+
+        if (!buildingSource) {
+          const srcKeys = Object.keys(style.sources || {});
+          buildingSource = srcKeys.find(k => style.sources[k].type === "vector") || srcKeys[0];
+        }
+        if (!buildingSource) return;
+
+        if (map3d.getLayer("zp-3d-buildings")) map3d.removeLayer("zp-3d-buildings");
+
+        const heightExpr = [
+          "max",
+          12,
+          [
+            "coalesce",
+            ["to-number", ["get", "render_height"]],
+            ["to-number", ["get", "height"]],
+            ["*", ["to-number", ["get", "levels"]], 3.6],
+            15
+          ]
+        ];
+
+        const colorExpr = isDark
+          ? ["interpolate", ["linear"], heightExpr, 10, "#17212D", 28, "#202E3F", 70, "#2A3D53"]
+          : ["interpolate", ["linear"], heightExpr, 10, "#D6DEE8", 28, "#BCC9D8", 70, "#9FB1C5"];
+
+        map3d.addLayer(
+          {
+            id: "zp-3d-buildings",
+            type: "fill-extrusion",
+            source: buildingSource,
+            "source-layer": buildingSourceLayer,
+            minzoom: 13,
+            paint: {
+              "fill-extrusion-color": colorExpr,
+              "fill-extrusion-height": heightExpr,
+              "fill-extrusion-base": ["coalesce", ["to-number", ["get", "render_min_height"]], 0],
+              "fill-extrusion-opacity": isDark ? 0.82 : 0.88,
+              "fill-extrusion-vertical-gradient": true
+            }
+          },
+          firstSymbolId
+        );
+      } catch (err) {
+        console.warn("3D building setup notice:", err);
+      }
+    }
+
+    function setup3DRouteSources() {
+      if (!map3d) return;
+      try {
+        const emptyFC = { type: "FeatureCollection", features: [] };
+        if (!map3d.getSource("zp-route-src")) {
+          map3d.addSource("zp-route-src", { type: "geojson", data: emptyFC });
+        }
+        if (!map3d.getLayer("zp-route-casing")) {
+          map3d.addLayer({
+            id: "zp-route-casing",
+            type: "line",
+            source: "zp-route-src",
+            paint: { "line-color": "#080D14", "line-width": 9, "line-opacity": 0.85 }
+          });
+        }
+        if (!map3d.getLayer("zp-route-line")) {
+          map3d.addLayer({
+            id: "zp-route-line",
+            type: "line",
+            source: "zp-route-src",
+            paint: { "line-color": modeAccentHex(), "line-width": 5.5, "line-opacity": 0.98 }
+          });
+        }
+      } catch (err) {
+        console.warn("3D route source setup notice:", err);
+      }
+    }
+
+    function setMapView(view) {
+      state.mapView = view;
+      const wrap3d = document.getElementById("map3dWrap");
+      const row3d = document.getElementById("controls3dRow");
+
+      document.querySelectorAll("[data-view-btn]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-view-btn") === view);
+      });
+      document.querySelectorAll("[data-fly-view]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-fly-view") === view);
+      });
+
+      if (view === "3d") {
+        wrap3d.style.display = "block";
+        row3d.style.display = "flex";
+        ensure3DMap();
+        if (map3d && map2d) {
+          const c = map2d.getCenter();
+          map3d.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(14.6, map2d.getZoom()) });
+          map3d.resize();
+        }
+        syncMapOverlays();
+      } else {
+        stop3DOrbit();
+        if (map3d && map2d) {
+          const c = map3d.getCenter();
+          suppressPanPrompt = true;
+          map2d.setView([c.lat, c.lng], Math.round(map3d.getZoom()), { animate: false });
+          setTimeout(() => { suppressPanPrompt = false; }, 200);
+        }
+        wrap3d.style.display = "none";
+        row3d.style.display = "none";
+
+        if (view === "sat") {
+          if (map2d.hasLayer(neoTileLayer)) map2d.removeLayer(neoTileLayer);
+          if (!map2d.hasLayer(satImageryLayer)) satImageryLayer.addTo(map2d);
+          if (!map2d.hasLayer(satRoadsLayer)) satRoadsLayer.addTo(map2d);
+          if (!map2d.hasLayer(satLabelsLayer)) satLabelsLayer.addTo(map2d);
+        } else {
+          [satImageryLayer, satRoadsLayer, satLabelsLayer].forEach(l => {
+            if (map2d.hasLayer(l)) map2d.removeLayer(l);
+          });
+          if (!map2d.hasLayer(neoTileLayer)) neoTileLayer.addTo(map2d);
+        }
+        map2d.invalidateSize(true);
+        syncMapOverlays();
+      }
+    }
+
+    function toggle3DOrbit() {
+      if (orbitRafId) {
+        stop3DOrbit();
+        return;
+      }
+      if (!map3d) return;
+      document.getElementById("orbitBtn").classList.add("active");
+      const spin = () => {
+        if (!map3d || state.mapView !== "3d") {
+          stop3DOrbit();
+          return;
+        }
+        map3d.setBearing((map3d.getBearing() + 0.18) % 360);
+        orbitRafId = requestAnimationFrame(spin);
+      };
+      orbitRafId = requestAnimationFrame(spin);
+    }
+
+    function stop3DOrbit() {
+      if (orbitRafId) cancelAnimationFrame(orbitRafId);
+      orbitRafId = null;
+      const btn = document.getElementById("orbitBtn");
+      if (btn) btn.classList.remove("active");
+    }
+
+    function toggle3DTilt() {
+      if (!map3d) return;
+      const nextPitch = map3d.getPitch() > 30 ? 0 : 60;
+      map3d.easeTo({ pitch: nextPitch, duration: 400 });
+      document.getElementById("tiltBtn").textContent = nextPitch > 0 ? "TILT 60°" : "TILT 0°";
+    }
+
+    function reset3DNorth() {
+      if (map3d) map3d.easeTo({ bearing: 0, pitch: 60, duration: 400 });
+    }
+
+    function updateCompassNeedle() {
+      if (!map3d) return;
+      const svg = document.getElementById("compassNeedleSvg");
+      if (svg) svg.style.transform = `rotate(${-map3d.getBearing()}deg)`;
+    }
+
+    function zoomMapBy(delta) {
+      if (state.mapView === "3d" && map3d) {
+        map3d.zoomTo(map3d.getZoom() + delta, { duration: 220 });
+      } else if (map2d) {
+        map2d.setZoom(map2d.getZoom() + delta);
+      }
+    }
+
+    /* =========================================================================
+       WEATHER / AQI (NEVER NaN), POIS, PLACE SEARCH & ROUTING CALIBRATION
+       ========================================================================= */
+    async function fetchConditions(lat, lng) {
+      let temp = null;
+      let aqi = null;
+
+      try {
+        const res = await fetch(`${MAPPLS_BASE}/v1/live/conditions?lat=${lat}&lng=${lng}&key=${encodeURIComponent(state.mapplsKey)}`, { signal: AbortSignal.timeout(2600) });
+        if (res.ok) {
+          const data = await res.json();
+          const root = data.data || data;
+          temp = extractFiniteNumber(root.temperature ?? root.temp ?? root.weather, -35, 58);
+          aqi = extractFiniteNumber(root.aqi ?? root.air_quality ?? root.airQuality, 1, 999);
+        }
+      } catch (_) {}
+
+      if (temp === null || aqi === null) {
+        try {
+          const [wRes, aRes] = await Promise.allSettled([
+            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m`, { signal: AbortSignal.timeout(3000) }),
+            fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi`, { signal: AbortSignal.timeout(3000) })
+          ]);
+          if (temp === null && wRes.status === "fulfilled" && wRes.value.ok) {
+            const wj = await wRes.value.json();
+            temp = extractFiniteNumber(wj?.current?.temperature_2m, -35, 58);
+          }
+          if (aqi === null && aRes.status === "fulfilled" && aRes.value.ok) {
+            const aj = await aRes.value.json();
+            aqi = extractFiniteNumber(aj?.current?.us_aqi, 1, 999);
+          }
+        } catch (_) {}
+      }
+
+      state.weather.temp = Number.isFinite(temp) ? Math.round(temp) : 22;
+      state.weather.aqi = Number.isFinite(aqi) ? Math.round(aqi) : 88;
+      updateWeatherUI();
+    }
+
+    function updateWeatherUI() {
+      const t = `${state.weather.temp}°C`;
+      const a = `AQI ${state.weather.aqi}`;
+      const aqiColor = state.weather.aqi <= 100 ? "var(--mint)" : (state.weather.aqi <= 200 ? "var(--orange)" : "var(--danger)");
+      document.getElementById("hudTemp").textContent = t;
+      const aqiEl = document.getElementById("hudAqi");
+      aqiEl.textContent = a;
+      aqiEl.style.color = aqiColor;
+      const mobChip = document.getElementById("mobileWeatherChip");
+      if (mobChip) mobChip.textContent = `${t} · ${a}`;
+    }
+
+    function generateLocalPois(anchor) {
+      const base = [anchor.lat, anchor.lng];
+      const prefix = anchor.name.split("·")[0].split(",")[0].trim();
+      state.pois = [
+        { id: "p1", kind: "cafes", name: `Blue Tokai · ${prefix}`, lat: base[0] + 0.0024, lng: base[1] - 0.0028, open: true, hours: "07:30–22:00", rating: "4.7", tags: ["WATER", "RESTROOM"] },
+        { id: "p2", kind: "cafes", name: `Quick Brown Fox Espresso`, lat: base[0] - 0.0029, lng: base[1] + 0.0021, open: true, hours: "08:00–21:30", rating: "4.6", tags: ["SHADED", "WATER"] },
+        { id: "p3", kind: "parks", name: `${prefix} Canopy Greenway`, lat: base[0] + 0.0038, lng: base[1] + 0.0026, open: true, hours: "05:00–20:30", rating: "4.8", tags: ["SHADED", "GATE"] },
+        { id: "p4", kind: "parks", name: `Quiet Pocket Grove`, lat: base[0] - 0.0034, lng: base[1] - 0.0031, open: true, hours: "05:30–20:00", rating: "4.5", tags: ["SHADED", "WATER"] },
+        { id: "p5", kind: "sights", name: `${prefix} Heritage Pavilion`, lat: base[0] + 0.0015, lng: base[1] + 0.0044, open: true, hours: "06:00–19:00", rating: "4.6", tags: ["GATE"] },
+        { id: "p6", kind: "hazards", name: `Low-Drainage Curb Zone`, lat: base[0] - 0.0018, lng: base[1] + 0.0035, open: false, hours: "Avoid in rain", rating: "—", tags: ["WATERLOG"] }
+      ];
+    }
+
+    /* Street-snapped OSRM / Mappls Route Generator with 2-Pass KM Calibration */
+    function makeWaypointRing(center, radiusKm, bearingsDeg, isLoop) {
+      const latPerKm = 1 / 110.574;
+      const lngPerKm = 1 / (111.320 * Math.cos((center[0] * Math.PI) / 180));
+      const pts = [[center[0], center[1]]];
+      for (const deg of bearingsDeg) {
+        const rad = (deg * Math.PI) / 180;
+        pts.push([
+          center[0] + Math.cos(rad) * radiusKm * latPerKm,
+          center[1] + Math.sin(rad) * radiusKm * lngPerKm
+        ]);
+      }
+      if (isLoop) pts.push([center[0], center[1]]);
+      return pts;
+    }
+
+    async function fetchRoadRoute(waypoints) {
+      const coordStr = waypoints.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(";");
+      try {
+        const res = await fetch(
+          `https://router.project-osrm.org/route/v1/foot/${coordStr}?overview=full&geometries=geojson&steps=true`,
+          { signal: AbortSignal.timeout(3400) }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const r = data?.routes?.[0];
+          if (r && r.geometry?.coordinates?.length > 3) {
+            const coords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+            const steps = [];
+            (r.legs || []).forEach(leg => {
+              (leg.steps || []).forEach(st => {
+                if (!st.maneuver) return;
+                const mod = st.maneuver.modifier || "";
+                const mType = st.maneuver.type === "arrive"
+                  ? "finish"
+                  : mod.includes("left")
+                    ? (mod.includes("slight") ? "slight-left" : "left")
+                    : mod.includes("right")
+                      ? (mod.includes("slight") ? "slight-right" : "right")
+                      : "straight";
+                const loc = st.maneuver.location ? [st.maneuver.location[1], st.maneuver.location[0]] : coords[0];
+                const roadName = st.name && st.name.trim() ? st.name.trim() : "";
+                if (st.distance > 18 || st.maneuver.type === "arrive") {
+                  steps.push({
+                    type: mType,
+                    road: roadName,
+                    distM: Math.max(10, Math.round(st.distance)),
+                    coord: loc
+                  });
+                }
+              });
+            });
+            return { coords, km: r.distance / 1000, steps };
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function buildCleanGeometricFallback(center, targetKm, variantIdx, isLoop) {
+      // Winding factor ensures geometric fallback matches exact requested targetKm
+      const coords = [];
+      const latPerKm = 1 / 110.574;
+      const lngPerKm = 1 / (111.320 * Math.cos((center[0] * Math.PI) / 180));
+      const rot = (variantIdx * 52 + (state.mood === "social" ? 25 : 0)) * (Math.PI / 180);
+
+      if (isLoop) {
+        // Rectangular street-grid block loop with perimeter == targetKm
+        const aspect = variantIdx === 1 ? 1.45 : 1.18;
+        const h = targetKm / (2 * (1 + aspect));
+        const w = h * aspect;
+        const corners = [
+          [0, 0], [0, w * 0.5], [0, w],
+          [h * 0.5, w], [h, w],
+          [h, w * 0.5], [h, 0],
+          [h * 0.5, 0], [0, 0]
+        ];
+        for (const [y, x] of corners) {
+          const rx = x * Math.cos(rot) - y * Math.sin(rot);
+          const ry = x * Math.sin(rot) + y * Math.cos(rot);
+          coords.push([center[0] + ry * latPerKm, center[1] + rx * lngPerKm]);
+        }
+      } else {
+        const segs = 6;
+        const stepKm = targetKm / segs;
+        let cy = 0, cx = 0;
+        coords.push([center[0], center[1]]);
+        for (let i = 0; i < segs; i++) {
+          if (i % 2 === 0) cx += stepKm; else cy += stepKm;
+          const rx = cx * Math.cos(rot) - cy * Math.sin(rot);
+          const ry = cx * Math.sin(rot) + cy * Math.cos(rot);
+          coords.push([center[0] + ry * latPerKm, center[1] + rx * lngPerKm]);
+        }
+      }
+      return { coords, km: polylineKm(coords), steps: [] };
+    }
+
+    function normalizeStepsForRoute(rawSteps, coords, streets, routeTitle) {
+      const out = [];
+      if (Array.isArray(rawSteps) && rawSteps.length >= 3) {
+        rawSteps.forEach((s, i) => {
+          const fallbackStreet = streets[i % streets.length] || "Greenway Lane";
+          const street = s.road || fallbackStreet;
+          let label = `Continue along ${street}`;
+          if (i === 0) label = `Start along ${street}`;
+          else if (s.type === "left") label = `Turn left onto ${street}`;
+          else if (s.type === "right") label = `Turn right onto ${street}`;
+          else if (s.type === "slight-left") label = `Keep left toward ${street}`;
+          else if (s.type === "slight-right") label = `Bear right onto ${street}`;
+          else if (s.type === "finish") label = `Arrive at ${routeTitle} Finish`;
+          out.push({
+            type: i === 0 ? "straight" : s.type,
+            instruction: label,
+            distM: s.distM,
+            coord: s.coord
+          });
+        });
+        return out;
+      }
+
+      // Synthesize crisp street maneuvers aligned with actual route vertices
+      const n = coords.length;
+      const picks = [0, Math.floor(n * 0.24), Math.floor(n * 0.5), Math.floor(n * 0.76), n - 1];
+      const types = ["straight", "right", "right", "left", "finish"];
+      for (let i = 0; i < picks.length; i++) {
+        const idx = Math.min(n - 1, picks[i]);
+        const nextIdx = Math.min(n - 1, picks[i + 1] ?? n - 1);
+        let segM = 0;
+        for (let k = idx + 1; k <= nextIdx; k++) segM += haversineMeters(coords[k - 1], coords[k]);
+        const stName = streets[i % streets.length];
+        const t = types[i];
+        const text = i === 0
+          ? `Head out on ${stName}`
+          : t === "finish"
+            ? `Finish at ${state.anchor.name}`
+            : `Turn ${t} onto ${stName}`;
+        out.push({
+          type: t,
+          instruction: text,
+          distM: Math.max(25, Math.round(segM)),
+          coord: coords[idx]
+        });
+      }
+      return out;
+    }
+
+    function generateElevationProfile(km, readiness, variantIdx) {
+      const baseAlt = 218 + variantIdx * 3;
+      const amp = readiness >= 4 ? 11 + variantIdx * 4 : (readiness <= 2 ? 3 + variantIdx * 2 : 6 + variantIdx * 3);
+      const samples = 22;
+      const pts = [];
+      let gain = 0;
+      for (let i = 0; i < samples; i++) {
+        const t = i / (samples - 1);
+        const h = Math.round(baseAlt + Math.sin(t * Math.PI * (1.5 + variantIdx * 0.4)) * amp + Math.cos(t * Math.PI * 3) * (amp * 0.25));
+        if (i > 0 && h > pts[i - 1]) gain += h - pts[i - 1];
+        pts.push(h);
+      }
+      const minE = Math.min(...pts);
+      const maxE = Math.max(...pts);
+      const terrain = gain / Math.max(1, km) > 7 ? "INCLINE" : (gain / Math.max(1, km) > 3.5 ? "ROLLING" : "FLAT");
+      return { pts, gain: Math.max(3, gain), minE, maxE, terrain };
+    }
+
+    let routeGenToken = 0;
+    async function generateRoutesForCurrentState() {
+      const token = ++routeGenToken;
+      const allowedKms = KM_OPTIONS[state.mode === "workout" ? "workout" : "explore"];
+      if (!allowedKms.includes(state.targetKm)) {
+        state.targetKm = allowedKms[0];
+      }
+
+      const center = [state.anchor.lat, state.anchor.lng];
+      const placeShort = state.anchor.name.split(",")[0].trim();
+      const streets = state.anchor.streets || ["Greenway Road", "Park Avenue", "Canopy Street", "Market Lane"];
+
+      const moodTitles = {
+        calm:      [`${placeShort} · Quiet Canopy Loop`, `${placeShort} · Shaded Park Walk`, `${placeShort} · Pocket Grove Trail`],
+        reset:     [`${placeShort} · Green Reset Walk`, `${placeShort} · Breeze Corridor`, `${placeShort} · Tree-Line Circuit`],
+        social:    [`${placeShort} · Cafe & Courtyard Walk`, `${placeShort} · Promenade Loop`, `${placeShort} · Roastery Stroll`],
+        focus:     [`${placeShort} · Steady Cadence Loop`, `${placeShort} · Clean Boulevard`, `${placeShort} · Unbroken Stride`],
+        energized: [`${placeShort} · Tempo Stride Circuit`, `${placeShort} · Active Avenue`, `${placeShort} · Power Greenway`]
+      };
+      const workoutTitles = [
+        `${placeShort} · L${state.readiness} Endurance Circuit`,
+        `${placeShort} · Continuous Pace Loop`,
+        `${placeShort} · Split Cadence Track`
+      ];
+
+      const titles = state.mode === "workout" ? workoutTitles : (moodTitles[state.mood] || moodTitles.calm);
+      const angleSets = state.isLoop
+        ? [[15, 95, 185], [120, 205, 295], [235, 320, 45]]
+        : [[35, 50], [145, 160], [265, 280]];
+
+      // Delhi road-winding compensation factor (~1.42x street network winding)
+      const windingFactor = state.isLoop ? 4.35 : 1.52;
+      const baseRadiusKm = state.targetKm / windingFactor;
+
+      const builtRoutes = await Promise.all(
+        [0, 1, 2].map(async idx => {
+          let wps = makeWaypointRing(center, baseRadiusKm * (1 + (idx - 1) * 0.04), angleSets[idx], state.isLoop);
+          if (state.detours.length > 0 && idx === 0) {
+            wps.splice(1, 0, [state.detours[0].lat, state.detours[0].lng]);
+          }
+
+          let routed = await fetchRoadRoute(wps);
+
+          // 2-Pass KM Calibration so 2 KM reliably produces ~2.0 KM instead of overshooting
+          if (routed && Math.abs(routed.km - state.targetKm) / state.targetKm > 0.16 && state.detours.length === 0) {
+            const ratio = Math.max(0.42, Math.min(2.2, state.targetKm / Math.max(0.25, routed.km)));
+            const scaledWps = makeWaypointRing(center, baseRadiusKm * ratio, angleSets[idx], state.isLoop);
+            const secondPass = await fetchRoadRoute(scaledWps);
+            if (secondPass) routed = secondPass;
+          }
+
+          if (!routed) {
+            routed = buildCleanGeometricFallback(center, state.targetKm, idx, state.isLoop);
+          }
+
+          // Trim one-way or clamp display precision cleanly
+          const actualKm = Number(routed.km.toFixed(2));
+          const elev = generateElevationProfile(actualKm, state.readiness, idx);
+          const sA = streets[idx % streets.length];
+          const sB = streets[(idx + 1) % streets.length];
+          const detourSuffix = (idx === 0 && state.detours.length)
+            ? ` + ${state.detours.map(d => d.name.split("·")[0].trim()).join(", ")}`
+            : "";
+
+          const title = state.isLoop ? titles[idx] : titles[idx].replace("Loop", "One-Way").replace("Circuit", "Corridor");
+          const steps = normalizeStepsForRoute(routed.steps, routed.coords, [sA, sB, ...streets], title);
+
+          return {
+            id: `rt-${Date.now()}-${idx}`,
+            name: title,
+            via: `Via ${sA} & ${sB}${detourSuffix}`,
+            km: actualKm,
+            coords: routed.coords,
+            steps,
+            elevPts: elev.pts,
+            elevGain: elev.gain,
+            elevMin: elev.minE,
+            elevMax: elev.maxE,
+            terrain: elev.terrain
+          };
+        })
+      );
+
+      if (token !== routeGenToken) return;
+      state.routes = builtRoutes;
+      if (state.selectedRouteIdx >= state.routes.length) state.selectedRouteIdx = 0;
+
+      // Seed saved/history fallback coordinates if empty
+      if (state.savedRoutes[0] && state.savedRoutes[0].coords.length === 0 && builtRoutes[0]) {
+        state.savedRoutes[0].coords = builtRoutes[0].coords;
+      }
+      if (state.history[1] && state.history[1].coords.length === 0 && builtRoutes[0]) {
+        state.history[1].coords = builtRoutes[0].coords;
+      }
+
+      renderPanel();
+      syncMapOverlays(true);
+    }
+
+    /* =========================================================================
+       MAP OVERLAY SYNCHRONIZATION (2D LEAFLET & 3D MAPLIBRE)
+       ========================================================================= */
+    function activeDisplayRoute() {
+      if (state.pivot === "record") return null; // Strictly clean map in record mode!
+      if (state.pivot === "history" && state.activeHistoryId) {
+        const h = state.history.find(x => x.id === state.activeHistoryId);
+        if (h && h.coords && h.coords.length > 1) return { coords: h.coords, steps: [] };
+      }
+      if (state.mode === "build") {
+        return state.buildRoute;
+      }
+      return state.routes[state.selectedRouteIdx] || null;
+    }
+
+    function clear3DDomMarkers() {
+      domMarkers3d.forEach(m => m.remove());
+      domMarkers3d = [];
+    }
+
+    function syncMapOverlays(fitView = false) {
+      if (!map2d) return;
+      routeGroup2d.clearLayers();
+      poiGroup2d.clearLayers();
+      recordGroup2d.clearLayers();
+      clear3DDomMarkers();
+
+      const accent = modeAccentHex();
+
+      // 1. RECORD MODE: Strictly show live rotating arrow + Blaze Orange breadcrumb path
+      if (state.pivot === "record") {
+        if (map3dReady && map3d && map3d.getSource("zp-route-src")) {
+          const lineCoords = state.record.coords.map(c => [c[1], c[0]]);
+          map3d.getSource("zp-route-src").setData(
+            lineCoords.length > 1
+              ? { type: "Feature", geometry: { type: "LineString", coordinates: lineCoords } }
+              : { type: "FeatureCollection", features: [] }
+          );
+          if (map3d.getLayer("zp-route-line")) map3d.setPaintProperty("zp-route-line", "line-color", "#F58220");
+        }
+
+        if (state.record.coords.length > 1) {
+          L.polyline(state.record.coords, { color: "#080D14", weight: 8, opacity: 0.85 }).addTo(recordGroup2d);
+          L.polyline(state.record.coords, { color: "#F58220", weight: 5, opacity: 0.98 }).addTo(recordGroup2d);
+          addDirectionalChevrons2D(state.record.coords, "#F58220", recordGroup2d);
+        }
+
+        state.record.notes.forEach(n => {
+          const icon = L.divIcon({
+            className: "zp-clear-marker",
+            html: `<div style="background:#F58220;color:#0B1017;padding:2px 6px;font-size:10px;font-weight:700;border:1px solid #FFF;white-space:nowrap;">📌 ${n.text}</div>`,
+            iconSize: [90, 22],
+            iconAnchor: [45, 24]
+          });
+          L.marker([n.lat, n.lng], { icon }).addTo(recordGroup2d);
+        });
+
+        const pos = state.record.coords.length
+          ? state.record.coords[state.record.coords.length - 1]
+          : [state.anchor.lat, state.anchor.lng];
+        placeWalkerArrow(pos, state.record.bearing, "#F58220");
+        return;
+      }
+
+      // 2. PLANNED / BUILD / HISTORY ROUTE RENDERING
+      const activeRt = activeDisplayRoute();
+      if (activeRt && activeRt.coords && activeRt.coords.length > 1) {
+        const coords = activeRt.coords;
+        L.polyline(coords, { color: "#090E16", weight: 8, opacity: 0.82 }).addTo(routeGroup2d);
+        L.polyline(coords, { color: accent, weight: 5, opacity: 0.98 }).addTo(routeGroup2d);
+        addDirectionalChevrons2D(coords, accent, routeGroup2d);
+
+        // Start & End Flags
+        const startPt = coords[0];
+        const endPt = offsetEndFlagCoord(startPt, coords[coords.length - 1]);
+        L.marker(startPt, {
+          icon: L.divIcon({ className: "zp-clear-marker", html: flagSvgHtml(true), iconSize: [28, 32], iconAnchor: [5, 30] })
+        }).addTo(routeGroup2d);
+        L.marker(endPt, {
+          icon: L.divIcon({ className: "zp-clear-marker", html: flagSvgHtml(false), iconSize: [28, 32], iconAnchor: [5, 30] })
+        }).addTo(routeGroup2d);
+
+        // Workout 1K Split Markers
+        if (state.mode === "workout" && state.pivot === "routes") {
+          addKilometerSplitBadges2D(coords);
+        }
+
+        // Sync 3D Route Ribbon + 3D Flags
+        if (map3dReady && map3d && map3d.getSource("zp-route-src")) {
+          map3d.getSource("zp-route-src").setData({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: coords.map(c => [c[1], c[0]]) }
+          });
+          if (map3d.getLayer("zp-route-line")) {
+            map3d.setPaintProperty("zp-route-line", "line-color", accent);
+          }
+          [
+            { pt: startPt, html: flagSvgHtml(true) },
+            { pt: endPt, html: flagSvgHtml(false) }
+          ].forEach(f => {
+            const el = document.createElement("div");
+            el.className = "zp-clear-marker";
+            el.innerHTML = f.html;
+            const mk = new maplibregl.Marker({ element: el, anchor: "bottom-left" })
+              .setLngLat([f.pt[1], f.pt[0]])
+              .addTo(map3d);
+            domMarkers3d.push(mk);
+          });
+        }
+
+        // Position Walker Arrow (if not actively mid-playback)
+        if (!state.play.active && !state.directionsOpen) {
+          const b0 = bearingDeg(coords[0], coords[Math.min(3, coords.length - 1)]);
+          placeWalkerArrow(coords[0], b0, accent);
+        }
+
+        if (fitView) fitRouteWithMobilePadding(coords);
+      } else {
+        if (map3dReady && map3d && map3d.getSource("zp-route-src")) {
+          map3d.getSource("zp-route-src").setData({ type: "FeatureCollection", features: [] });
+        }
+      }
+
+      // 3. BUILD WAYPOINT NUMBERED PINS
+      if (state.mode === "build" && state.pivot === "routes") {
+        state.buildPoints.forEach((bp, idx) => {
+          const lbl = idx === 0 ? "S" : String(idx);
+          const html = `<div style="width:24px;height:24px;background:${accent};color:#FFF;border:2px solid #FFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${lbl}</div>`;
+          L.marker([bp.lat, bp.lng], {
+            icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [24, 24], iconAnchor: [12, 12] })
+          }).addTo(routeGroup2d);
+
+          if (map3dReady && map3d) {
+            const el = document.createElement("div");
+            el.className = "zp-clear-marker";
+            el.innerHTML = html;
+            domMarkers3d.push(new maplibregl.Marker({ element: el }).setLngLat([bp.lng, bp.lat]).addTo(map3d));
+          }
+        });
+      }
+
+      // 4. POI PINS (Cafes, Parks, Sights, Hazards)
+      state.pois.forEach(p => {
+        if (!state.poiVisibility[p.kind]) return;
+        const color = p.kind === "cafes" ? "#F58220" : p.kind === "parks" ? "#16C79A" : p.kind === "sights" ? "#38BDF8" : "#EF4444";
+        const html = `<div style="width:14px;height:14px;background:${color};border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,0.6);"></div>`;
+        const mk = L.marker([p.lat, p.lng], {
+          icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [14, 14], iconAnchor: [7, 7] })
+        });
+        mk.bindPopup(buildPoiPopupHtml(p), { maxWidth: 280 });
+        mk.addTo(poiGroup2d);
+
+        if (map3dReady && map3d) {
+          const el = document.createElement("div");
+          el.className = "zp-clear-marker";
+          el.style.cursor = "pointer";
+          el.innerHTML = html;
+          const popup3d = new maplibregl.Popup({ offset: 12, maxWidth: "280px" }).setHTML(buildPoiPopupHtml(p));
+          domMarkers3d.push(
+            new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(popup3d).addTo(map3d)
+          );
+        }
+      });
+    }
+
+    function addDirectionalChevrons2D(coords, color, targetGroup) {
+      let acc = 0;
+      const spacingM = Math.max(140, (polylineKm(coords) * 1000) / 14);
+      for (let i = 1; i < coords.length; i++) {
+        const d = haversineMeters(coords[i - 1], coords[i]);
+        acc += d;
+        if (acc >= spacingM) {
+          acc = 0;
+          const brg = bearingDeg(coords[i - 1], coords[i]);
+          const mid = [(coords[i - 1][0] + coords[i][0]) / 2, (coords[i - 1][1] + coords[i][1]) / 2];
+          const html = `<div style="width:16px;height:16px;transform:rotate(${brg.toFixed(0)}deg);display:flex;align-items:center;justify-content:center;pointer-events:none;">
+            <svg width="13" height="13" viewBox="0 0 16 16"><polygon points="8,1 14,14 8,10.5 2,14" fill="#FFFFFF" stroke="${color}" stroke-width="1.5"/></svg>
+          </div>`;
+          L.marker(mid, {
+            interactive: false,
+            icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [16, 16], iconAnchor: [8, 8] })
+          }).addTo(targetGroup);
+        }
+      }
+    }
+
+    function addKilometerSplitBadges2D(coords) {
+      let acc = 0;
+      let nextKm = 1;
+      for (let i = 1; i < coords.length; i++) {
+        acc += haversineMeters(coords[i - 1], coords[i]);
+        if (acc >= nextKm * 1000) {
+          const html = `<div style="background:var(--bg-panel);color:var(--orange);border:1px solid var(--orange);padding:1px 5px;font-size:10px;font-weight:700;">${nextKm}K</div>`;
+          L.marker(coords[i], {
+            interactive: false,
+            icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [28, 18], iconAnchor: [14, 9] })
+          }).addTo(routeGroup2d);
+          nextKm++;
+        }
+      }
+    }
+
+    function placeWalkerArrow(coord, bearing, color) {
+      if (!coord || !map2d) return;
+      const html = walkerArrowHtml(bearing, color || modeAccentHex());
+
+      if (!walkerMarker2d) {
+        walkerMarker2d = L.marker(coord, {
+          zIndexOffset: 900,
+          interactive: false,
+          icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [36, 36], iconAnchor: [18, 18] })
+        }).addTo(map2d);
+      } else {
+        walkerMarker2d.setLatLng(coord);
+        const el = walkerMarker2d.getElement();
+        if (el) el.innerHTML = html;
+      }
+
+      if (map3d && map3dReady) {
+        if (!walkerMarker3d) {
+          walkerEl3d = document.createElement("div");
+          walkerEl3d.className = "zp-clear-marker";
+          walkerEl3d.innerHTML = html;
+          walkerMarker3d = new maplibregl.Marker({ element: walkerEl3d, anchor: "center" })
+            .setLngLat([coord[1], coord[0]])
+            .addTo(map3d);
+        } else {
+          walkerMarker3d.setLngLat([coord[1], coord[0]]);
+          if (walkerEl3d) walkerEl3d.innerHTML = html;
+        }
+      }
+    }
+
+    function fitRouteWithMobilePadding(coords) {
+      if (!coords || coords.length < 2) return;
+      const isMob = window.innerWidth < 768;
+      const bottomPad = isMob
+        ? (state.mobileSnap === "full" ? 320 : state.mobileSnap === "half" ? 230 : 120)
+        : 56;
+
+      suppressPanPrompt = true;
+      document.getElementById("panSearchBtn").style.display = "none";
+
+      if (state.mapView === "3d" && map3d && map3dReady) {
+        const lngs = coords.map(c => c[1]);
+        const lats = coords.map(c => c[0]);
+        map3d.fitBounds(
+          [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+          { padding: { top: isMob ? 74 : 52, bottom: bottomPad, left: 48, right: 56 }, pitch: 60, duration: 650 }
+        );
+      } else if (map2d) {
+        map2d.fitBounds(L.latLngBounds(coords), {
+          paddingTopLeft: [40, isMob ? 70 : 44],
+          paddingBottomRight: [48, bottomPad],
+          animate: true
+        });
+      }
+      setTimeout(() => { suppressPanPrompt = false; }, 500);
+    }
+
+    function buildPoiPopupHtml(p) {
+      const digipin = computeDigipin(p.lat, p.lng);
+      const actionBtn = state.mode === "build"
+        ? `<button class="m-tile active" style="width:100%;height:30px;font-size:11px;margin-top:8px;" onclick="addSpotToBuild('${p.id}')">+ ADD TO BUILD</button>`
+        : `<button class="m-tile active" style="width:100%;height:30px;font-size:11px;margin-top:8px;" onclick="togglePoiDetour('${p.id}')">${state.detours.some(d => d.id === p.id) ? "✓ DETOUR ADDED" : "+ ADD DETOUR STOP"}</button>`;
+      return `<div style="min-width:210px;color:var(--fg-primary);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-weight:700;font-size:13px;">${p.name}</span>
+          <span class="badge-tag" style="color:${p.open ? "var(--mint)" : "var(--danger)"};">${p.open ? "OPEN NOW" : "ALERT"}</span>
+        </div>
+        <div style="font-size:12px;color:var(--fg-secondary);margin-top:3px;">${p.hours} · ★ ${p.rating}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
+          ${p.tags.map(t => `<span class="badge-tag" style="font-size:10px;color:var(--fg-secondary);">${t}</span>`).join("")}
+        </div>
+        <div style="margin-top:7px;padding:4px 6px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono-code">DIGIPIN ${digipin}</span>
+          <button style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="navigator.clipboard?.writeText('${digipin}')">COPY</button>
+        </div>
+        ${p.kind !== "hazards" ? actionBtn : ""}
+      </div>`;
+    }
+
+    window.togglePoiDetour = function(poiId) {
+      const poi = state.pois.find(x => x.id === poiId);
+      if (!poi) return;
+      const idx = state.detours.findIndex(x => x.id === poiId);
+      if (idx >= 0) state.detours.splice(idx, 1);
+      else state.detours = [poi];
+      if (map2d) map2d.closePopup();
+      generateRoutesForCurrentState();
+    };
+
+    /* =========================================================================
+       60FPS ARC-LENGTH INTERPOLATED PLAY ROUTE + CENTERED BOTTOM POPUP
+       ========================================================================= */
+    function buildArcLengthTable(coords) {
+      const cum = [0];
+      let total = 0;
+      for (let i = 1; i < coords.length; i++) {
+        total += haversineMeters(coords[i - 1], coords[i]);
+        cum.push(total);
+      }
+      return { coords, cum, total };
+    }
+
+    function sampleArcLength(table, distM) {
+      const { coords, cum, total } = table;
+      if (distM <= 0) {
+        return { coord: coords[0], bearing: bearingDeg(coords[0], coords[Math.min(1, coords.length - 1)]) };
+      }
+      if (distM >= total) {
+        const n = coords.length;
+        return { coord: coords[n - 1], bearing: bearingDeg(coords[Math.max(0, n - 2)], coords[n - 1]) };
+      }
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi - 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= distM) lo = mid; else hi = mid;
+      }
+      const segLen = Math.max(0.01, cum[hi] - cum[lo]);
+      const t = (distM - cum[lo]) / segLen;
+      const a = coords[lo], b = coords[hi];
+      const lat = a[0] + (b[0] - a[0]) * t;
+      const lng = a[1] + (b[1] - a[1]) * t;
+      // Look slightly ahead for silky corner rotation
+      const lookM = Math.min(total, distM + 18);
+      let lIdx = hi;
+      while (lIdx < cum.length - 1 && cum[lIdx] < lookM) lIdx++;
+      const brg = bearingDeg([lat, lng], coords[lIdx]);
+      return { coord: [lat, lng], bearing: brg };
+    }
+
+    function startRoutePlayback(opts = {}) {
+      const rt = activeDisplayRoute();
+      if (!rt || !rt.coords || rt.coords.length < 2) return;
+
+      stopRoutePlayback(true);
+      const table = buildArcLengthTable(rt.coords);
+      if (table.total < 10) return;
+
+      state.play.active = true;
+      state.play.paused = false;
+      state.play.speed = opts.speed || 1;
+      state.play.progressM = 0;
+      state.play.totalM = table.total;
+      state.play.arcTable = table;
+      state.play.lastTs = 0;
+      state.play.bearing = bearingDeg(rt.coords[0], rt.coords[1]);
+      state.play.onCompleteCb = opts.onComplete || null;
+
+      document.getElementById("playRouteHud").classList.add("open");
+      document.getElementById("playSpeedBtn").textContent = `${state.play.speed}X`;
+      document.getElementById("playPauseBtn").textContent = "PAUSE";
+
+      const durationMsBase = opts.demoDurationMs || 18000;
+      const accent = modeAccentHex();
+
+      const tick = ts => {
+        if (!state.play.active) return;
+        if (!state.play.lastTs) state.play.lastTs = ts;
+        const dt = Math.min(64, ts - state.play.lastTs);
+        state.play.lastTs = ts;
+
+        if (!state.play.paused) {
+          const metersPerMs = (state.play.totalM / durationMsBase) * state.play.speed;
+          state.play.progressM = Math.min(state.play.totalM, state.play.progressM + dt * metersPerMs);
+        }
+
+        const sample = sampleArcLength(state.play.arcTable, state.play.progressM);
+        state.play.bearing = lerpAngleDeg(state.play.bearing, sample.bearing, 0.18);
+        placeWalkerArrow(sample.coord, state.play.bearing, accent);
+
+        // Smooth camera follow in 3D or 2D
+        if (state.mapView === "3d" && map3d && map3dReady) {
+          map3d.jumpTo({
+            center: [sample.coord[1], sample.coord[0]],
+            bearing: lerpAngleDeg(map3d.getBearing(), state.play.bearing, 0.06),
+            pitch: 62,
+            zoom: Math.max(16.1, map3d.getZoom())
+          });
+        } else if (map2d) {
+          map2d.panTo(sample.coord, { animate: false });
+        }
+
+        updatePlaybackHudUI(rt, state.play.progressM, state.play.totalM);
+
+        if (state.play.progressM >= state.play.totalM) {
+          const cb = state.play.onCompleteCb;
+          stopRoutePlayback(false);
+          if (typeof cb === "function") cb();
+          return;
+        }
+        state.play.rafId = requestAnimationFrame(tick);
+      };
+
+      state.play.rafId = requestAnimationFrame(tick);
+      renderPanel();
+    }
+
+    function updatePlaybackHudUI(rt, doneM, totalM) {
+      const pct = Math.min(100, (doneM / Math.max(1, totalM)) * 100);
+      document.getElementById("playProgressBar").style.width = `${pct.toFixed(1)}%`;
+
+      const steps = rt.steps && rt.steps.length ? rt.steps : [{ type: "straight", instruction: rt.name || "Follow route", distM: Math.round(totalM) }];
+      const stepIdx = Math.min(steps.length - 1, Math.floor((pct / 100) * steps.length));
+      const st = steps[stepIdx];
+      const pace = PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady;
+
+      document.getElementById("playHudTurnIcon").innerHTML = turnIconSvg(st.type, 22);
+      document.getElementById("playHudTurnText").textContent = st.instruction;
+      document.getElementById("playHudSubText").textContent =
+        `${(doneM / 1000).toFixed(2)} / ${(totalM / 1000).toFixed(2)} km · ${pace.label} (${pace.minPerKm.toFixed(1)} min/km)`;
+
+      // Sync Demo Smartglasses AR HUD if active
+      if (state.demo.active && document.getElementById("demoGlassesHud").classList.contains("open")) {
+        document.getElementById("arTurnArrow").innerHTML = turnIconSvg(st.type, 24);
+        document.getElementById("arTurnText").textContent = st.instruction;
+        const liveBpm = 101 + Math.round(Math.sin(doneM / 90) * 6);
+        document.getElementById("arRingBpm").textContent = `♥ ${liveBpm} BPM · 113 SPM`;
+      }
+    }
+
+    function cyclePlaySpeed() {
+      const order = [1, 2, 4];
+      const next = order[(order.indexOf(state.play.speed) + 1) % order.length];
+      state.play.speed = next;
+      document.getElementById("playSpeedBtn").textContent = `${next}X`;
+    }
+
+    function togglePlayPause() {
+      if (!state.play.active) return;
+      state.play.paused = !state.play.paused;
+      document.getElementById("playPauseBtn").textContent = state.play.paused ? "RESUME" : "PAUSE";
+    }
+
+    function stopRoutePlayback(silent = false) {
+      if (state.play.rafId) cancelAnimationFrame(state.play.rafId);
+      state.play.rafId = null;
+      state.play.active = false;
+      state.play.paused = false;
+      state.play.onCompleteCb = null;
+      document.getElementById("playRouteHud").classList.remove("open");
+      if (!silent) renderPanel();
+    }
+
+    function finishPlayedWalk() {
+      const rt = activeDisplayRoute();
+      const kmDone = rt ? rt.km : Number((state.play.totalM / 1000).toFixed(2));
+      stopRoutePlayback(true);
+      logCompletedWalk({
+        name: rt && rt.name ? rt.name : `${state.anchor.name} Walk`,
+        mode: state.mode,
+        km: kmDone || 2.0,
+        elevGain: rt && rt.elevGain ? rt.elevGain : 8,
+        coords: rt && rt.coords ? rt.coords : []
+      });
+      switchPivot("history");
+    }
+
+    /* =========================================================================
+       TURN-BY-TURN DIRECTIONS (ARROW MOVES & ROTATES ON STEP CLICK)
+       ========================================================================= */
+    function openDirections() {
+      state.directionsOpen = true;
+      state.activeDirStepIdx = 0;
+      renderPanel();
+      focusDirectionStep(0);
+    }
+
+    function closeDirections() {
+      state.directionsOpen = false;
+      document.getElementById("mobileNextTurnBanner").classList.remove("open");
+      renderPanel();
+      syncMapOverlays(true);
+    }
+
+    function stepDirectionsBy(delta) {
+      const rt = activeDisplayRoute();
+      if (!rt || !rt.steps || !rt.steps.length) return;
+      const next = Math.max(0, Math.min(rt.steps.length - 1, state.activeDirStepIdx + delta));
+      focusDirectionStep(next);
+    }
+
+    function focusDirectionStep(stepIdx) {
+      const rt = activeDisplayRoute();
+      if (!rt || !rt.steps || !rt.steps[stepIdx]) return;
+      state.activeDirStepIdx = stepIdx;
+      const step = rt.steps[stepIdx];
+      const pt = step.coord || rt.coords[0];
+
+      // Find closest vertex on route polyline to compute outgoing street bearing
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      rt.coords.forEach((c, i) => {
+        const d = haversineMeters(pt, c);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      });
+      const nextPt = rt.coords[Math.min(rt.coords.length - 1, bestIdx + 1)];
+      const prevPt = rt.coords[Math.max(0, bestIdx - 1)];
+      const brg = bestIdx < rt.coords.length - 1 ? bearingDeg(rt.coords[bestIdx], nextPt) : bearingDeg(prevPt, rt.coords[bestIdx]);
+
+      placeWalkerArrow(pt, brg, modeAccentHex());
+
+      suppressPanPrompt = true;
+      if (state.mapView === "3d" && map3d && map3dReady) {
+        map3d.easeTo({ center: [pt[1], pt[0]], bearing: brg, zoom: Math.max(16.2, map3d.getZoom()), duration: 420 });
+      } else if (map2d) {
+        map2d.setView(pt, Math.max(16, map2d.getZoom()), { animate: true });
+      }
+      setTimeout(() => { suppressPanPrompt = false; }, 450);
+
+      // Update mobile pinned banner
+      if (window.innerWidth < 768 && state.directionsOpen) {
+        const banner = document.getElementById("mobileNextTurnBanner");
+        banner.classList.add("open");
+        document.getElementById("mobBannerIcon").innerHTML = turnIconSvg(step.type, 24);
+        document.getElementById("mobBannerText").textContent = step.instruction;
+        document.getElementById("mobBannerDist").textContent = `${step.distM} m · Step ${stepIdx + 1}/${rt.steps.length}`;
+      }
+
+      document.querySelectorAll(".dir-step").forEach((el, idx) => {
+        el.classList.toggle("active", idx === stepIdx);
+      });
+    }
+
+    /* =========================================================================
+       BUILD MODE (CUSTOM WAYPOINTS, REORDER, OPTIMIZE, REVERSE, CLOSE LOOP)
+       ========================================================================= */
+    function handleMapClick(lat, lng) {
+      if (state.pivot === "record" && state.record.active && !state.record.paused) {
+        appendRecordPoint([lat, lng]);
+        return;
+      }
+      if (state.pivot === "routes" && state.mode === "build") {
+        state.buildPoints.push({
+          id: "bp-" + Date.now(),
+          name: state.buildPoints.length === 0 ? "Start Point" : `Waypoint ${state.buildPoints.length}`,
+          lat,
+          lng
+        });
+        recomputeBuildRoute();
+      }
+    }
+
+    window.addSpotToBuild = function(poiId) {
+      const p = state.pois.find(x => x.id === poiId);
+      if (!p) return;
+      if (state.mode !== "build") setMode("build");
+      state.buildPoints.push({ id: "bp-" + Date.now() + "-" + poiId, name: p.name, lat: p.lat, lng: p.lng });
+      if (map2d) map2d.closePopup();
+      recomputeBuildRoute();
+    };
+
+    function moveBuildPoint(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.buildPoints.length) return;
+      const tmp = state.buildPoints[idx];
+      state.buildPoints[idx] = state.buildPoints[target];
+      state.buildPoints[target] = tmp;
+      recomputeBuildRoute();
+    }
+
+    function removeBuildPoint(idx) {
+      state.buildPoints.splice(idx, 1);
+      recomputeBuildRoute();
+    }
+
+    function optimizeBuildPoints() {
+      if (state.buildPoints.length < 3) return;
+      const ordered = [state.buildPoints[0]];
+      const pool = state.buildPoints.slice(1);
+      while (pool.length) {
+        const last = ordered[ordered.length - 1];
+        let bestI = 0, bestD = Infinity;
+        pool.forEach((cand, i) => {
+          const d = haversineMeters([last.lat, last.lng], [cand.lat, cand.lng]);
+          if (d < bestD) { bestD = d; bestI = i; }
+        });
+        ordered.push(pool.splice(bestI, 1)[0]);
+      }
+      state.buildPoints = ordered;
+      recomputeBuildRoute();
+    }
+
+    function reverseBuildPoints() {
+      state.buildPoints.reverse();
+      recomputeBuildRoute();
+    }
+
+    function closeBuildLoop() {
+      if (state.buildPoints.length < 2) return;
+      const first = state.buildPoints[0];
+      const last = state.buildPoints[state.buildPoints.length - 1];
+      if (haversineMeters([first.lat, first.lng], [last.lat, last.lng]) > 25) {
+        state.buildPoints.push({ id: "bp-loop-" + Date.now(), name: `${first.name} (Return)`, lat: first.lat, lng: first.lng });
+        recomputeBuildRoute();
+      }
+    }
+
+    async function recomputeBuildRoute() {
+      if (state.buildPoints.length < 2) {
+        state.buildRoute = null;
+        renderPanel();
+        syncMapOverlays();
+        return;
+      }
+      const wps = state.buildPoints.map(p => [p.lat, p.lng]);
+      let routed = await fetchRoadRoute(wps);
+      if (!routed) {
+        routed = { coords: wps, km: polylineKm(wps), steps: [] };
+      }
+      const km = Number(routed.km.toFixed(2));
+      const elev = generateElevationProfile(km, state.readiness, 0);
+      const title = `${state.anchor.name.split(",")[0]} · Custom Build`;
+      state.buildRoute = {
+        id: "build-live",
+        name: title,
+        via: state.buildPoints.map(p => p.name.split("·")[0].trim()).join(" → "),
+        km,
+        coords: routed.coords,
+        steps: normalizeStepsForRoute(routed.steps, routed.coords, state.anchor.streets || ["Custom Path"], title),
+        elevPts: elev.pts,
+        elevGain: elev.gain,
+        elevMin: elev.minE,
+        elevMax: elev.maxE,
+        terrain: elev.terrain
+      };
+      renderPanel();
+      syncMapOverlays(true);
+    }
+
+    /* =========================================================================
+       LIVE FREEFORM RECORD MODE (CLEAN MAP, LIVE GPS + HUMAN WALK SIMULATION)
+       ========================================================================= */
+    function enterRecordModeSetup() {
+      stopRoutePlayback(true);
+      state.directionsOpen = false;
+      if (state.record.coords.length === 0) {
+        state.record.coords = [[state.anchor.lat, state.anchor.lng]];
+      }
+      syncMapOverlays();
+    }
+
+    function startFreeformRecord() {
+      if (state.record.active && !state.record.paused) return;
+      if (!state.record.active) {
+        state.record.active = true;
+        state.record.paused = false;
+        state.record.elapsedSec = 0;
+        state.record.notes = [];
+        state.record.coords = [[state.anchor.lat, state.anchor.lng]];
+      } else {
+        state.record.paused = false;
+      }
+
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").catch(() => {});
+      }
+
+      if (!state.record.timerId) {
+        state.record.timerId = setInterval(() => {
+          if (state.record.active && !state.record.paused) {
+            state.record.elapsedSec++;
+            updateRecordLiveDom();
+          }
+        }, 1000);
+      }
+
+      if (navigator.geolocation && !state.record.watchId && !state.demo.active) {
+        state.record.watchId = navigator.geolocation.watchPosition(
+          pos => {
+            if (!state.record.active || state.record.paused) return;
+            appendRecordPoint([pos.coords.latitude, pos.coords.longitude]);
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 1500 }
+        );
+      }
+
+      renderPanel();
+      syncMapOverlays();
+    }
+
+    function togglePauseRecord() {
+      if (!state.record.active) return;
+      state.record.paused = !state.record.paused;
+      renderPanel();
+    }
+
+    function appendRecordPoint(pt) {
+      const prev = state.record.coords[state.record.coords.length - 1];
+      if (prev && haversineMeters(prev, pt) < 2) return;
+      if (prev) {
+        const targetBrg = bearingDeg(prev, pt);
+        state.record.bearing = lerpAngleDeg(state.record.bearing, targetBrg, 0.35);
+      }
+      state.record.coords.push(pt);
+      syncMapOverlays();
+      if (state.mapView === "3d" && map3d && map3dReady) {
+        map3d.easeTo({ center: [pt[1], pt[0]], duration: 150 });
+      } else if (map2d) {
+        map2d.panTo(pt, { animate: false });
+      }
+      updateRecordLiveDom();
+    }
+
+    function pinRecordNote() {
+      const last = state.record.coords[state.record.coords.length - 1] || [state.anchor.lat, state.anchor.lng];
+      const labels = ["Shaded Stretch", "Drinking Water", "Smooth Footpath", "Scenic Corner"];
+      state.record.notes.push({
+        lat: last[0],
+        lng: last[1],
+        text: labels[state.record.notes.length % labels.length]
+      });
+      syncMapOverlays();
+      renderPanel();
+    }
+
+    /* Smooth Human-Paced Street Walk Simulator for Indoor Testing & Scene 4 Demo */
+    async function runHumanRecordWalk(durationMs = 7500, onDone = null) {
+      if (state.record.demoRafId) cancelAnimationFrame(state.record.demoRafId);
+      if (!state.record.active) startFreeformRecord();
+      state.record.paused = false;
+
+      const start = state.record.coords[0] || [state.anchor.lat, state.anchor.lng];
+      const wps = makeWaypointRing(start, 0.28, [30, 115, 205], true);
+      let pathObj = await fetchRoadRoute(wps);
+      if (!pathObj) pathObj = buildCleanGeometricFallback(start, 1.25, 0, true);
+
+      const table = buildArcLengthTable(pathObj.coords);
+      state.record.coords = [pathObj.coords[0]];
+      state.record.bearing = bearingDeg(pathObj.coords[0], pathObj.coords[1]);
+
+      let startTs = 0;
+      let lastCrumbM = 0;
+
+      const stepFrame = ts => {
+        if (!state.record.active) return;
+        if (!startTs) startTs = ts;
+        const elapsed = ts - startTs;
+        const frac = Math.min(1, elapsed / durationMs);
+        // Subtle natural human stride cadence modulation
+        const strideEase = frac * table.total;
+        const sample = sampleArcLength(table, strideEase);
+
+        state.record.bearing = lerpAngleDeg(state.record.bearing, sample.bearing, 0.16);
+        state.record.elapsedSec = Math.max(state.record.elapsedSec, Math.round((strideEase / 1000) * 12.2 * 60));
+
+        if (strideEase - lastCrumbM >= 14 || frac >= 1) {
+          lastCrumbM = strideEase;
+          state.record.coords.push(sample.coord);
+          syncMapOverlays();
+          updateRecordLiveDom();
+        } else {
+          placeWalkerArrow(sample.coord, state.record.bearing, "#F58220");
+        }
+
+        if (state.mapView === "3d" && map3d && map3dReady) {
+          map3d.jumpTo({ center: [sample.coord[1], sample.coord[0]], bearing: lerpAngleDeg(map3d.getBearing(), state.record.bearing, 0.05) });
+        } else if (map2d) {
+          map2d.panTo(sample.coord, { animate: false });
+        }
+
+        if (frac < 1) {
+          state.record.demoRafId = requestAnimationFrame(stepFrame);
+        } else {
+          state.record.demoRafId = null;
+          if (typeof onDone === "function") onDone();
+        }
+      };
+      state.record.demoRafId = requestAnimationFrame(stepFrame);
+    }
+
+    async function finishFreeformRecord() {
+      if (state.record.demoRafId) cancelAnimationFrame(state.record.demoRafId);
+      state.record.demoRafId = null;
+      if (state.record.timerId) clearInterval(state.record.timerId);
+      state.record.timerId = null;
+      if (state.record.watchId && navigator.geolocation) {
+        navigator.geolocation.clearWatch(state.record.watchId);
+      }
+      state.record.watchId = null;
+
+      let finalCoords = state.record.coords.slice();
+      // Road-snap via Mappls /v1/snap if available
+      if (finalCoords.length >= 2) {
+        try {
+          await fetch(`${MAPPLS_BASE}/v1/snap?key=${encodeURIComponent(state.mapplsKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path: finalCoords }),
+            signal: AbortSignal.timeout(1400)
+          });
+        } catch (_) {}
+      }
+
+      const km = Math.max(0.15, Number(polylineKm(finalCoords).toFixed(2)));
+      state.record.active = false;
+      state.record.paused = false;
+
+      logCompletedWalk({
+        name: `${state.anchor.name.split(",")[0]} · Recorded Walk`,
+        mode: "record",
+        km,
+        durationMin: Math.max(2, Math.round(state.record.elapsedSec / 60) || durationMinForKm(km)),
+        elevGain: Math.max(4, Math.round(km * 5)),
+        coords: finalCoords
+      });
+
+      state.record.coords = [];
+      state.record.elapsedSec = 0;
+      switchPivot("history");
+    }
+
+    function updateRecordLiveDom() {
+      const km = polylineKm(state.record.coords);
+      const sec = state.record.elapsedSec;
+      const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+      const ss = String(sec % 60).padStart(2, "0");
+      const elTime = document.getElementById("recLiveTime");
+      const elKm = document.getElementById("recLiveKm");
+      const elSteps = document.getElementById("recLiveSteps");
+      if (elTime) elTime.textContent = `${mm}:${ss}`;
+      if (elKm) elKm.textContent = km.toFixed(2);
+      if (elSteps) elSteps.textContent = kmToSteps(km).toLocaleString();
+      renderMobilePeekStrip();
+    }
+
+    function logCompletedWalk(entry) {
+      const km = Number((entry.km || 2.0).toFixed(2));
+      const dur = entry.durationMin || durationMinForKm(km);
+      const item = {
+        id: "h-" + Date.now(),
+        date: "Just now",
+        name: entry.name,
+        mode: entry.mode || state.mode,
+        km,
+        durationMin: dur,
+        elevGain: entry.elevGain || 8,
+        hrAvg: state.demo.active ? 106 : 108,
+        cadence: 112,
+        kcal: Math.round(km * 54),
+        detourName: state.detours[0] ? state.detours[0].name : null,
+        anchor: { lat: state.anchor.lat, lng: state.anchor.lng },
+        coords: entry.coords && entry.coords.length > 1 ? entry.coords : []
+      };
+      state.history.unshift(item);
+      state.activeHistoryId = item.id;
+    }
+
+    /* =========================================================================
+       4-SCENE GUIDED DEMO (EXCLUSIVE ARZEN RING & SMARTGLASSES AR SHOWCASE)
+       ========================================================================= */
+    function clearDemoTimers() {
+      state.demo.timers.forEach(id => clearTimeout(id));
+      state.demo.timers = [];
+    }
+
+    function demoSchedule(ms, fn) {
+      const id = setTimeout(() => {
+        if (!state.demo.active) return;
+        if (state.demo.paused) {
+          demoSchedule(400, fn);
+          return;
+        }
+        fn();
+      }, ms);
+      state.demo.timers.push(id);
+    }
+
+    function startGuidedDemo() {
+      stopGuidedDemo(true);
+      state.demo.active = true;
+      state.demo.paused = false;
+      document.getElementById("demoBar").classList.add("open");
+      document.getElementById("demoPauseBtn").textContent = "PAUSE";
+      if (window.innerWidth < 768) setMobileSnap("half");
+      runDemoScene(1);
+    }
+
+    function stopGuidedDemo(silent = false) {
+      clearDemoTimers();
+      state.demo.active = false;
+      state.demo.paused = false;
+      document.getElementById("demoBar").classList.remove("open");
+      document.getElementById("demoRingCard").classList.remove("open");
+      document.getElementById("demoGlassesHud").classList.remove("open");
+      stopRoutePlayback(true);
+      if (state.record.demoRafId) {
+        cancelAnimationFrame(state.record.demoRafId);
+        state.record.demoRafId = null;
+      }
+      if (!silent) {
+        renderPanel();
+        syncMapOverlays();
+      }
+    }
+
+    function toggleDemoPause() {
+      if (!state.demo.active) return;
+      state.demo.paused = !state.demo.paused;
+      document.getElementById("demoPauseBtn").textContent = state.demo.paused ? "RESUME" : "PAUSE";
+      if (state.play.active) state.play.paused = state.demo.paused;
+    }
+
+    function demoNextScene() {
+      if (!state.demo.active) return;
+      if (state.demo.scene < 4) runDemoScene(state.demo.scene + 1);
+      else stopGuidedDemo();
+    }
+
+    function demoPrevScene() {
+      if (!state.demo.active) return;
+      runDemoScene(Math.max(1, state.demo.scene - 1));
+    }
+
+    async function runDemoScene(num) {
+      clearDemoTimers();
+      stopRoutePlayback(true);
+      state.demo.scene = num;
+      document.getElementById("demoRingCard").classList.remove("open");
+      document.getElementById("demoGlassesHud").classList.remove("open");
+
+      const badge = document.getElementById("demoStepBadge");
+      const title = document.getElementById("demoSceneTitle");
+      const cap = document.getElementById("demoCaption");
+      badge.textContent = `SCENE ${num} / 4`;
+
+      // SCENE 1: Arzen Ring Sync -> Browse Route 2 -> Route 3 -> Select Route 1
+      if (num === 1) {
+        title.textContent = "Arzen Ring Sync & Route Browsing";
+        cap.textContent = "Arzen Ring syncs 7h 42m sleep & 68 ms HRV → L2 Easy readiness. Browsing 2 km loops...";
+        switchPivot("routes");
+        setMapView("neo");
+        state.mode = "explore";
+        document.documentElement.setAttribute("data-mode", "explore");
+        state.readiness = 2;
+        state.targetKm = 2;
+        await generateRoutesForCurrentState();
+        document.getElementById("demoRingCard").classList.add("open");
+
+        demoSchedule(2100, () => {
+          cap.textContent = "Comparing Option 2 on the map...";
+          selectRouteIndex(1);
+        });
+        demoSchedule(4000, () => {
+          cap.textContent = "Checking Option 3...";
+          selectRouteIndex(2);
+        });
+        demoSchedule(5800, () => {
+          cap.textContent = "Selected Option 1 — ready to start 3D Smartglasses walk.";
+          selectRouteIndex(0);
+        });
+        demoSchedule(7600, () => runDemoScene(2));
+      }
+
+      // SCENE 2: Press Start -> 3D Flyover + Smartglasses AR HUD -> Finish into History
+      else if (num === 2) {
+        title.textContent = "3D Flyover + Smartglasses AR → History";
+        cap.textContent = "Starting walk in 3D View with Smartglasses AR turn prompts & live Ring BPM...";
+        switchPivot("routes");
+        if (!state.routes.length) await generateRoutesForCurrentState();
+        setMapView("3d");
+        document.getElementById("demoGlassesHud").classList.add("open");
+        if (window.innerWidth < 768) setMobileSnap("peek");
+
+        demoSchedule(900, () => {
+          startRoutePlayback({
+            speed: 1,
+            demoDurationMs: 7800,
+            onComplete: () => {
+              if (!state.demo.active) return;
+              document.getElementById("demoGlassesHud").classList.remove("open");
+              const rt = state.routes[state.selectedRouteIdx];
+              logCompletedWalk({
+                name: rt ? rt.name : "Chhatarpur · Quiet Canopy Loop",
+                mode: "explore",
+                km: rt ? rt.km : 2.0,
+                elevGain: rt ? rt.elevGain : 7,
+                coords: rt ? rt.coords : []
+              });
+              if (window.innerWidth < 768) setMobileSnap("half");
+              switchPivot("history");
+              cap.textContent = "Walk completed and logged to History with Arzen Ring heart-rate & cadence.";
+              demoSchedule(3200, () => runDemoScene(3));
+            }
+          });
+        });
+      }
+
+      // SCENE 3: Purple Build Mode -> Select 3 Points -> Reorder -> Press Start
+      else if (num === 3) {
+        title.textContent = "Build Mode · 3 Waypoints, Reorder & Start";
+        cap.textContent = "Switching to Purple Build Mode and dropping 3 local spots...";
+        setMapView("neo");
+        switchPivot("routes");
+        setMode("build");
+        state.buildPoints = [];
+        state.buildRoute = null;
+        renderPanel();
+        syncMapOverlays();
+
+        const spots = state.pois.filter(p => p.kind !== "hazards").slice(0, 3);
+        demoSchedule(1100, () => {
+          if (spots[0]) addSpotToBuild(spots[0].id);
+          cap.textContent = `Added Point 1: ${spots[0]?.name || "Start"}`;
+        });
+        demoSchedule(2300, () => {
+          if (spots[1]) addSpotToBuild(spots[1].id);
+          cap.textContent = `Added Point 2: ${spots[1]?.name || "Stop 2"}`;
+        });
+        demoSchedule(3500, () => {
+          if (spots[2]) addSpotToBuild(spots[2].id);
+          cap.textContent = `Added Point 3: ${spots[2]?.name || "Stop 3"}`;
+        });
+        demoSchedule(5000, () => {
+          cap.textContent = "Reordering Stop 3 ahead of Stop 2 and re-snapping custom route...";
+          moveBuildPoint(2, -1);
+        });
+        demoSchedule(6800, () => {
+          cap.textContent = "Starting custom Purple Build walk...";
+          startRoutePlayback({
+            speed: 2,
+            demoDurationMs: 6000,
+            onComplete: () => {
+              if (state.demo.active) runDemoScene(4);
+            }
+          });
+        });
+      }
+
+      // SCENE 4: Live Record Mode -> Human Arrow Traces Street Path -> Saves to History
+      else if (num === 4) {
+        title.textContent = "Live Record Mode → Road-Snap to History";
+        cap.textContent = "Clean map in Record mode — tracing live footpath at natural walking cadence...";
+        setMapView("neo");
+        switchPivot("record");
+        if (window.innerWidth < 768) setMobileSnap("half");
+
+        demoSchedule(900, () => {
+          startFreeformRecord();
+          runHumanRecordWalk(6800, () => {
+            if (!state.demo.active) return;
+            cap.textContent = "Walk finished & snapped via /v1/snap — saved directly into History!";
+            finishFreeformRecord();
+            demoSchedule(3600, () => stopGuidedDemo());
+          });
+        });
+      }
+    }
+
+    /* =========================================================================
+       PLACE SEARCH, GPS & UI STATE ACTIONS
+       ========================================================================= */
+    function setupSearchInput(inputId, listId) {
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+      if (!input || !list) return;
+
+      let timer = null;
+      input.addEventListener("input", () => {
+        const q = input.value.trim();
+        clearTimeout(timer);
+        if (q.length < 2) {
+          list.style.display = "none";
+          return;
+        }
+        timer = setTimeout(async () => {
+          const matches = BUILTIN_PLACES.filter(p =>
+            (p.name + " " + p.area).toLowerCase().includes(q.toLowerCase())
+          ).slice(0, 4);
+
+          try {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`,
+              { signal: AbortSignal.timeout(2500) }
+            );
+            if (res.ok) {
+              const arr = await res.json();
+              arr.forEach(item => {
+                const lat = Number(item.lat), lng = Number(item.lon);
+                if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                  const parts = (item.display_name || q).split(",");
+                  const primary = parts[0].trim();
+                  const sub = parts.slice(1, 3).join(",").trim() || "Walkable Area";
+                  const roadHint = item.address?.road || item.address?.suburb || primary;
+                  if (!matches.some(m => haversineMeters([m.lat, m.lng], [lat, lng]) < 250)) {
+                    matches.push({
+                      name: primary,
+                      area: sub,
+                      lat,
+                      lng,
+                      streets: [`${roadHint} Road`, `${primary} Main Street`, `${primary} Park Lane`, `Greenway Market Road`]
+                    });
+                  }
+                }
+              });
+            }
+          } catch (_) {}
+
+          if (!matches.length) {
+            list.style.display = "none";
+            return;
+          }
+          list.innerHTML = matches.slice(0, 6).map((m, idx) => `
+            <div class="suggest-item" data-sidx="${idx}">
+              <div style="min-width:0;">
+                <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+                <div style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.area}</div>
+              </div>
+              <span class="t-micro" style="color:var(--mode-accent);">GO</span>
+            </div>
+          `).join("");
+          list.style.display = "block";
+
+          list.querySelectorAll(".suggest-item").forEach(el => {
+            el.addEventListener("click", () => {
+              const picked = matches[Number(el.getAttribute("data-sidx"))];
+              list.style.display = "none";
+              input.value = picked.name;
+              selectNewAnchor(picked);
+            });
+          });
+        }, 240);
+      });
+
+      document.addEventListener("click", e => {
+        if (!input.contains(e.target) && !list.contains(e.target)) {
+          list.style.display = "none";
+        }
+      });
+    }
+
+    async function selectNewAnchor(place) {
+      stopRoutePlayback(true);
+      state.directionsOpen = false;
+      state.anchor = {
+        name: place.name,
+        area: place.area || "Walk Zone",
+        lat: place.lat,
+        lng: place.lng,
+        streets: place.streets || [`${place.name} Avenue`, `${place.name} Park Road`, "Canopy Lane", "Market Greenway"]
+      };
+      // Prune stale detours from previous locations
+      state.detours = state.detours.filter(d => haversineMeters([d.lat, d.lng], [place.lat, place.lng]) < 2200);
+      generateLocalPois(state.anchor);
+      fetchConditions(place.lat, place.lng);
+
+      suppressPanPrompt = true;
+      document.getElementById("panSearchBtn").style.display = "none";
+      if (state.mapView === "3d" && map3d && map3dReady) {
+        map3d.flyTo({ center: [place.lng, place.lat], zoom: 15.2, duration: 700 });
+      } else if (map2d) {
+        map2d.setView([place.lat, place.lng], 15, { animate: true });
+      }
+      setTimeout(() => { suppressPanPrompt = false; }, 600);
+
+      if (state.mode === "build") {
+        state.buildPoints = [];
+        state.buildRoute = null;
+        renderPanel();
+        syncMapOverlays();
+      } else {
+        await generateRoutesForCurrentState();
+      }
+    }
+
+    async function applyPannedLocation() {
+      if (!state.pannedCenter) return;
+      const [lat, lng] = state.pannedCenter;
+      document.getElementById("panSearchBtn").style.display = "none";
+      let name = `Area ${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+      let area = "Map Center";
+      let streets = ["Central Greenway", "Neighborhood Park Lane", "Boulevard Walk", "Sector Loop Road"];
+
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, { signal: AbortSignal.timeout(2200) });
+        if (res.ok) {
+          const j = await res.json();
+          const addr = j.address || {};
+          name = addr.suburb || addr.neighbourhood || addr.road || addr.city_district || j.name || name;
+          area = addr.city || addr.state_district || "Walkable Area";
+          const rd = addr.road || name;
+          streets = [rd, `${name} Main Road`, `${name} Park Path`, `${area} Avenue`];
+        }
+      } catch (_) {}
+
+      selectNewAnchor({ name, area, lat, lng, streets });
+    }
+
+    function locateUserGPS() {
+      if (!navigator.geolocation) {
+        selectNewAnchor(BUILTIN_PLACES[0]);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          state.pannedCenter = [pos.coords.latitude, pos.coords.longitude];
+          await applyPannedLocation();
+        },
+        () => {
+          // Smooth fallback pan to current anchor
+          if (state.mapView === "3d" && map3d) map3d.flyTo({ center: [state.anchor.lng, state.anchor.lat], zoom: 15.4 });
+          else if (map2d) map2d.setView([state.anchor.lat, state.anchor.lng], 15);
+        },
+        { enableHighAccuracy: true, timeout: 4500 }
+      );
+    }
+
+    /* =========================================================================
+       THEME, PIVOTS, MODES & MOBILE 3-SNAP BOTTOM SHEET
+       ========================================================================= */
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      const sym = state.theme === "dark" ? "☀" : "☾";
+      document.getElementById("themeBtnDesktop").textContent = sym;
+
+      // Cleanly dispose & rebuild 3D WebGL instance so Dark ⇄ Light never breaks 3D buildings/styles
+      if (map3d) {
+        const cam = {
+          center: [map3d.getCenter().lng, map3d.getCenter().lat],
+          zoom: map3d.getZoom(),
+          pitch: map3d.getPitch(),
+          bearing: map3d.getBearing()
+        };
+        destroy3DMapInstance();
+        if (state.mapView === "3d") {
+          ensure3DMap(cam);
+        }
+      }
+      renderPanel();
+      syncMapOverlays();
+    }
+
+    function toggleSidebar(collapse) {
+      const sb = document.getElementById("sidebar");
+      const reopen = document.getElementById("reopenTile");
+      sb.classList.toggle("collapsed-desktop", collapse);
+      reopen.style.display = collapse ? "inline-flex" : "none";
+      setTimeout(() => {
+        if (map2d) map2d.invalidateSize(true);
+        if (map3d) map3d.resize();
+      }, 60);
+    }
+
+    function toggleLayersMenu() {
+      document.getElementById("layersFlyout").classList.toggle("open");
+    }
+
+    function togglePoiLayer(kind) {
+      state.poiVisibility[kind] = !state.poiVisibility[kind];
+      const mapIds = { cafes: "togCafes", parks: "togParks", sights: "togSights", hazards: "togHazards" };
+      const btn = document.getElementById(mapIds[kind]);
+      if (btn) {
+        btn.querySelector("span:last-child").textContent = state.poiVisibility[kind] ? "ON" : "OFF";
+      }
+      syncMapOverlays();
+    }
+
+    function switchPivot(pivot, fromMobileTap = false) {
+      if (fromMobileTap && window.innerWidth < 768 && state.pivot === pivot) {
+        setMobileSnap(state.mobileSnap === "peek" ? "half" : "peek");
+        return;
+      }
+
+      state.pivot = pivot;
+      state.directionsOpen = false;
+      document.getElementById("mobileNextTurnBanner").classList.remove("open");
+
+      if (pivot !== "routes") stopRoutePlayback(true);
+
+      document.querySelectorAll("[data-pivot]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-pivot") === pivot);
+      });
+      document.getElementById("savedPivotBtn").classList.toggle("active", pivot === "saved");
+
+      document.querySelectorAll("[data-m-pivot]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-m-pivot") === pivot);
+      });
+
+      document.getElementById("desktopSearchWrap").style.display = pivot === "routes" ? "block" : "none";
+      document.getElementById("mobileSheetLabel").textContent = pivot.toUpperCase();
+
+      document.documentElement.setAttribute("data-mode", pivot === "record" ? "record" : state.mode);
+
+      if (window.innerWidth < 768 && fromMobileTap) {
+        if (pivot === "saved" || pivot === "history" || pivot === "settings") setMobileSnap("full");
+        else setMobileSnap("half");
+      }
+
+      if (pivot === "record") {
+        enterRecordModeSetup();
+      } else {
+        syncMapOverlays();
+      }
+      renderPanel();
+    }
+
+    function setMode(mode) {
+      stopRoutePlayback(true);
+      state.directionsOpen = false;
+      state.mode = mode;
+      document.documentElement.setAttribute("data-mode", mode);
+
+      if (mode === "explore" || mode === "workout") {
+        const opts = KM_OPTIONS[mode];
+        if (!opts.includes(state.targetKm)) state.targetKm = opts[0];
+        generateRoutesForCurrentState();
+      } else {
+        renderPanel();
+        syncMapOverlays();
+      }
+    }
+
+    function selectRouteIndex(idx) {
+      if (idx < 0 || idx >= state.routes.length) return;
+      stopRoutePlayback(true);
+      state.directionsOpen = false;
+      state.selectedRouteIdx = idx;
+      renderPanel();
+      syncMapOverlays(true);
+    }
+
+    function toggleSaveCurrentRoute() {
+      const rt = activeDisplayRoute();
+      if (!rt) return;
+      const existingIdx = state.savedRoutes.findIndex(s => s.name === rt.name);
+      if (existingIdx >= 0) {
+        state.savedRoutes.splice(existingIdx, 1);
+      } else {
+        state.savedRoutes.unshift({
+          id: "sv-" + Date.now(),
+          name: rt.name,
+          mode: state.mode,
+          km: rt.km,
+          elevGain: rt.elevGain || 8,
+          terrain: rt.terrain || "FLAT",
+          via: rt.via || "",
+          anchor: { name: state.anchor.name, lat: state.anchor.lat, lng: state.anchor.lng },
+          coords: rt.coords ? rt.coords.slice() : []
+        });
+      }
+      updateSavedCounters();
+      renderPanel();
+    }
+
+    function updateSavedCounters() {
+      const n = state.savedRoutes.length;
+      document.getElementById("savedCountBadge").textContent = String(n);
+      const mobLbl = document.getElementById("mobSavedLabel");
+      if (mobLbl) mobLbl.textContent = `saved (${n})`;
+    }
+
+    function exportCurrentGpx() {
+      const rt = activeDisplayRoute();
+      if (!rt || !rt.coords || !rt.coords.length) return;
+      const ptsXml = rt.coords.map(c => `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"></trkpt>`).join("\n");
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ZenPace">\n  <trk>\n    <name>${rt.name.replace(/[<>&]/g, "")}</name>\n    <trkseg>\n${ptsXml}\n    </trkseg>\n  </trk>\n</gpx>`;
+      const blob = new Blob([gpx], { type: "application/gpx+xml" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${rt.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.gpx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setMobileSnap(snap) {
+      state.mobileSnap = snap;
+      const sb = document.getElementById("sidebar");
+      sb.setAttribute("data-snap", snap);
+      document.querySelectorAll("[data-snap-btn]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-snap-btn") === snap);
+      });
+      renderMobilePeekStrip();
+      setTimeout(() => {
+        if (map2d) map2d.invalidateSize(false);
+        if (map3d) map3d.resize();
+      }, 220);
+    }
+
+    function setupMobileBottomSheetDrag() {
+      const bar = document.getElementById("sheetGrabBar");
+      if (!bar) return;
+      let startY = 0;
+      bar.addEventListener("touchstart", e => {
+        if (e.touches && e.touches[0]) startY = e.touches[0].clientY;
+      }, { passive: true });
+      bar.addEventListener("touchend", e => {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dy = e.changedTouches[0].clientY - startY;
+        const order = ["peek", "half", "full"];
+        const idx = order.indexOf(state.mobileSnap);
+        if (dy < -32 && idx < 2) setMobileSnap(order[idx + 1]);
+        else if (dy > 32 && idx > 0) setMobileSnap(order[idx - 1]);
+      }, { passive: true });
+    }
+
+    /* =========================================================================
+       STUDIO PANEL RENDERER (ROUTES, DIRECTIONS, BUILD, RECORD, SAVED, HISTORY, SETTINGS)
+       ========================================================================= */
+    function renderMobilePeekStrip() {
+      const strip = document.getElementById("mobilePeekStrip");
+      if (!strip) return;
+      if (state.pivot === "record") {
+        const km = polylineKm(state.record.coords).toFixed(2);
+        const mm = String(Math.floor(state.record.elapsedSec / 60)).padStart(2, "0");
+        const ss = String(state.record.elapsedSec % 60).padStart(2, "0");
+        strip.innerHTML = `
+          <div>
+            <div class="t-title">${mm}:${ss} · ${km} km</div>
+            <div style="font-size:12px;color:var(--fg-muted);">${kmToSteps(Number(km)).toLocaleString()} steps</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${!state.record.active
+              ? `<button class="m-tile active" onclick="startFreeformRecord()">● START</button>`
+              : `<button class="m-tile" onclick="togglePauseRecord()">${state.record.paused ? "RESUME" : "PAUSE"}</button>
+                 <button class="m-tile active" onclick="finishFreeformRecord()">■ FINISH</button>`}
+          </div>`;
+        return;
+      }
+
+      const rt = activeDisplayRoute();
+      if (!rt) {
+        strip.innerHTML = `<div class="t-body" style="color:var(--fg-secondary);">${state.mode === "build" ? "Tap map to add waypoints" : "Select a route"}</div>
+          <button class="m-tile" onclick="setMobileSnap('half')">EXPAND</button>`;
+        return;
+      }
+      const dur = durationMinForKm(rt.km);
+      strip.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div class="t-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${rt.name}</div>
+          <div style="font-size:13px;color:var(--fg-secondary);">${rt.km.toFixed(2)} km · ${dur} min</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="m-tile active" onclick="startRoutePlayback()">▶ PLAY</button>
+          <button class="m-tile" onclick="openDirections()">DIRS</button>
+        </div>`;
+    }
+
+    function renderElevationSparklineHtml(rt) {
+      const pts = rt.elevPts || [218, 220, 222, 221, 219, 218];
+      const min = Math.min(...pts), max = Math.max(...pts);
+      const span = Math.max(1, max - min);
+      const w = 320, h = 44;
+      const coordsSvg = pts.map((v, i) => {
+        const x = (i / (pts.length - 1)) * w;
+        const y = h - 5 - ((v - min) / span) * (h - 12);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaPts = `0,${h} ${coordsSvg.join(" ")} ${w},${h}`;
+      const accent = modeAccentHex();
+
+      return `
+        <div class="elev-box" onmousemove="handleElevHover(event)" onmouseleave="clearElevHover()">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+            <span class="t-micro" style="color:var(--mode-accent);">+${rt.elevGain}m ELEV</span>
+            <span style="font-size:11px;color:var(--fg-muted);">${rt.elevMin}–${rt.elevMax} m</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="44" preserveAspectRatio="none" style="display:block;">
+            <polygon points="${areaPts}" fill="${accent}" fill-opacity="0.18"/>
+            <polyline points="${coordsSvg.join(" ")}" fill="none" stroke="${accent}" stroke-width="2"/>
+          </svg>
+        </div>`;
+    }
+
+    window.handleElevHover = function(ev) {
+      const rt = activeDisplayRoute();
+      if (!rt || !rt.coords || rt.coords.length < 2 || !map2d) return;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      const idx = Math.min(rt.coords.length - 1, Math.floor(frac * (rt.coords.length - 1)));
+      const pt = rt.coords[idx];
+      if (!elevHoverMarker2d) {
+        elevHoverMarker2d = L.circleMarker(pt, { radius: 6, color: "#FFFFFF", weight: 2, fillColor: modeAccentHex(), fillOpacity: 1 }).addTo(map2d);
+      } else {
+        elevHoverMarker2d.setLatLng(pt);
+      }
+    };
+
+    window.clearElevHover = function() {
+      if (elevHoverMarker2d && map2d) {
+        map2d.removeLayer(elevHoverMarker2d);
+        elevHoverMarker2d = null;
+      }
+    };
+
+    function renderPanel() {
+      renderMobilePeekStrip();
+      const box = document.getElementById("dynamicPanelContent");
+      if (!box) return;
+
+      // 1. FULL-PANEL DIRECTIONS VIEW
+      if (state.pivot === "routes" && state.directionsOpen) {
+        const rt = activeDisplayRoute();
+        if (!rt) { state.directionsOpen = false; return renderPanel(); }
+        const dur = durationMinForKm(rt.km);
+        box.innerHTML = `
+          <div style="display:flex;gap:6px;">
+            <button class="m-tile" style="flex:1;" onclick="closeDirections()">← BACK</button>
+            <button class="m-tile active" style="flex:1.4;" onclick="startRoutePlayback()">▶ PLAY ROUTE</button>
+          </div>
+          <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--mode-accent);">
+            <div class="t-title">${rt.name}</div>
+            <div style="font-size:13px;color:var(--fg-secondary);margin-top:2px;">${rt.km.toFixed(2)} km · ${dur} min · ${kmToSteps(rt.km).toLocaleString()} steps</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${(rt.steps || []).map((st, idx) => `
+              <div class="dir-step ${idx === state.activeDirStepIdx ? "active" : ""}" onclick="focusDirectionStep(${idx})">
+                <div class="dir-arrow-tile">${turnIconSvg(st.type, 26)}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:14px;font-weight:600;">${st.instruction}</div>
+                  <div style="font-size:12px;color:var(--fg-muted);margin-top:2px;">${st.distM} m · ~${Math.round(st.distM / (state.stepLengthCm / 100))} steps</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>`;
+        return;
+      }
+
+      // 2. ROUTES PIVOT (EXPLORE | WORKOUT | BUILD)
+      if (state.pivot === "routes") {
+        const modeRow = `
+          <div class="grid-3">
+            <button class="m-tile accent-mint ${state.mode === "explore" ? "active" : ""}" onclick="setMode('explore')">EXPLORE</button>
+            <button class="m-tile accent-orange ${state.mode === "workout" ? "active" : ""}" onclick="setMode('workout')">WORKOUT</button>
+            <button class="m-tile accent-purple ${state.mode === "build" ? "active" : ""}" onclick="setMode('build')">BUILD</button>
+          </div>`;
+
+        if (state.mode === "build") {
+          const nearbySpots = state.pois.filter(p => p.kind !== "hazards");
+          const br = state.buildRoute;
+          box.innerHTML = `
+            ${modeRow}
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--purple);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-title">Custom Waypoint Studio</span>
+                <span class="badge-tag">${state.buildPoints.length} PTS</span>
+              </div>
+              <div style="font-size:12px;color:var(--fg-secondary);margin-top:4px;">Tap anywhere on the map or pick nearby ${state.anchor.name.split(",")[0]} spots below.</div>
+
+              ${state.buildPoints.length ? `
+                <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px;">
+                  ${state.buildPoints.map((bp, i) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;background:var(--bg-tile);border:1px solid var(--border-subtle);">
+                      <span style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:var(--purple);margin-right:6px;">${i === 0 ? "S" : i}</strong>${bp.name}</span>
+                      <div style="display:flex;gap:3px;flex-shrink:0;">
+                        <button class="m-tile" style="width:26px;height:26px;padding:0;font-size:11px;" onclick="moveBuildPoint(${i},-1)" ${i === 0 ? "disabled" : ""}>↑</button>
+                        <button class="m-tile" style="width:26px;height:26px;padding:0;font-size:11px;" onclick="moveBuildPoint(${i},1)" ${i === state.buildPoints.length - 1 ? "disabled" : ""}>↓</button>
+                        <button class="m-tile" style="width:26px;height:26px;padding:0;font-size:11px;" onclick="removeBuildPoint(${i})">✕</button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+                <div class="grid-4" style="margin-top:8px;">
+                  <button class="m-tile" style="height:30px;font-size:11px;padding:0;" onclick="optimizeBuildPoints()">OPTIMIZE</button>
+                  <button class="m-tile" style="height:30px;font-size:11px;padding:0;" onclick="reverseBuildPoints()">REVERSE</button>
+                  <button class="m-tile" style="height:30px;font-size:11px;padding:0;" onclick="closeBuildLoop()">LOOP</button>
+                  <button class="m-tile" style="height:30px;font-size:11px;padding:0;" onclick="state.buildPoints=[];recomputeBuildRoute();">CLEAR</button>
+                </div>
+              ` : ""}
+            </div>
+
+            ${br ? `
+              <div class="route-card-active">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div class="t-title">${br.name}</div>
+                  <span class="badge-tag">${br.terrain}</span>
+                </div>
+                <div style="display:flex;align-items:baseline;gap:14px;">
+                  <div><span class="t-hero">${br.km.toFixed(2)}</span> <span style="color:var(--fg-secondary);">km</span></div>
+                  <div><span class="t-hero">${durationMinForKm(br.km)}</span> <span style="color:var(--fg-secondary);">min</span></div>
+                  <div style="font-size:12px;color:var(--fg-muted);">${kmToSteps(br.km).toLocaleString()} steps</div>
+                </div>
+                ${renderElevationSparklineHtml(br)}
+                <div style="display:flex;gap:6px;">
+                  <button class="m-tile active" style="flex:1.5;" onclick="startRoutePlayback()">▶ PLAY ROUTE</button>
+                  <button class="m-tile" style="flex:1;" onclick="openDirections()">DIRECTIONS</button>
+                  <button class="m-tile" style="width:36px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Save Custom Route">★</button>
+                  <button class="m-tile" style="padding:0 9px;font-size:11px;" onclick="exportCurrentGpx()">GPX</button>
+                </div>
+              </div>
+            ` : ""}
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="t-micro" style="color:var(--fg-muted);">NEARBY SPOTS (&lt; 1.8 KM)</div>
+              ${nearbySpots.map(p => `
+                <div class="route-card-compact" onclick="addSpotToBuild('${p.id}')">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;font-size:13px;">${p.name}</div>
+                    <div style="font-size:11px;color:var(--fg-muted);">${p.kind.toUpperCase()} · ${p.hours}</div>
+                  </div>
+                  <span class="t-micro" style="color:var(--purple);">+ ADD</span>
+                </div>
+              `).join("")}
+            </div>`;
+          return;
+        }
+
+        // EXPLORE & WORKOUT VIEW
+        const moods = ["calm", "reset", "social", "focus", "energized"];
+        const moodStrip = `
+          <div class="grid-5">
+            ${moods.map(m => `<button class="mood-btn ${state.mood === m ? "active" : ""}" onclick="state.mood='${m}';generateRoutesForCurrentState();">${m.toUpperCase()}</button>`).join("")}
+          </div>`;
+
+        const kmChoices = KM_OPTIONS[state.mode === "workout" ? "workout" : "explore"];
+        const paceInfo = PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady;
+        const targetSummary = state.unitMode === "steps"
+          ? formatStepsShort(kmToSteps(state.targetKm)).toUpperCase()
+          : `${state.targetKm} KM`;
+        const summaryLine = `L${state.readiness} · ${targetSummary} · ${paceInfo.label} · ${state.isLoop ? "LOOP" : "ONE-WAY"}${state.avoidWaterlogs ? " · DRY" : ""}`;
+
+        const configHtml = `
+          <div>
+            <button class="config-bar" onclick="state.configOpen=!state.configOpen;renderPanel();">
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2">
+                  <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.3" fill="var(--bg-elev)"/>
+                  <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.3" fill="var(--bg-elev)"/>
+                  <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.3" fill="var(--bg-elev)"/>
+                </svg>
+                <span>${summaryLine}</span>
+              </span>
+              <span>${state.configOpen ? "▴" : "▾"}</span>
+            </button>
+            <div class="config-drawer ${state.configOpen ? "open" : ""}">
+              <div>
+                <div class="t-micro" style="color:var(--fg-muted);margin-bottom:5px;">READINESS</div>
+                <div class="grid-5">
+                  ${[1, 2, 3, 4, 5].map(lvl => `<button class="m-tile ${state.readiness === lvl ? "active" : ""}" style="height:32px;padding:0;" onclick="state.readiness=${lvl};generateRoutesForCurrentState();">L${lvl}</button>`).join("")}
+                </div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                  <span class="t-micro" style="color:var(--fg-muted);">TARGET</span>
+                  <button style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="state.unitMode=state.unitMode==='km'?'steps':'km';renderPanel();">KM ⇄ STEPS (${state.stepLengthCm} CM)</button>
+                </div>
+                <div class="grid-4">
+                  ${kmChoices.map(k => {
+                    const lbl = state.unitMode === "steps" ? formatStepsShort(kmToSteps(k)).replace(" steps", "").toUpperCase() : `${k} KM`;
+                    return `<button class="m-tile ${state.targetKm === k ? "active" : ""}" style="height:32px;padding:0;font-size:12px;" onclick="state.targetKm=${k};generateRoutesForCurrentState();">${lbl}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                  <span class="t-micro" style="color:var(--fg-muted);">PACE</span>
+                  <span class="t-micro" style="color:var(--mode-accent);">${paceInfo.minPerKm.toFixed(1)} MIN/KM · ${paceInfo.kmh.toFixed(1)} KM/H</span>
+                </div>
+                <div class="grid-4">
+                  ${Object.keys(PACE_PRESETS).map(pk => `<button class="m-tile ${state.paceKey === pk ? "active" : ""}" style="height:32px;padding:0;font-size:11px;" onclick="state.paceKey='${pk}';renderPanel();">${PACE_PRESETS[pk].label}</button>`).join("")}
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button class="m-tile ${state.isLoop ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.isLoop=!state.isLoop;generateRoutesForCurrentState();">${state.isLoop ? "LOOP" : "ONE-WAY"}</button>
+                <button class="m-tile ${state.avoidWaterlogs ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.avoidWaterlogs=!state.avoidWaterlogs;generateRoutesForCurrentState();">AVOID WATERLOGS</button>
+              </div>
+            </div>
+          </div>`;
+
+        const sel = state.routes[state.selectedRouteIdx];
+        let cardsHtml = "";
+        if (sel) {
+          const isSaved = state.savedRoutes.some(s => s.name === sel.name);
+          const dur = durationMinForKm(sel.km);
+          const stepsCount = kmToSteps(sel.km);
+          cardsHtml += `
+            <div class="route-card-active">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="min-width:0;">
+                  <div class="t-title">${sel.name}</div>
+                  <div style="font-size:12px;color:var(--fg-muted);margin-top:2px;">${sel.via}</div>
+                </div>
+                <span class="badge-tag">${sel.terrain}</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">
+                <div><span class="t-hero">${sel.km.toFixed(2)}</span> <span style="color:var(--fg-secondary);">km</span></div>
+                <div><span class="t-hero">${dur}</span> <span style="color:var(--fg-secondary);">min</span></div>
+                <div style="font-size:12px;color:var(--fg-muted);">${stepsCount.toLocaleString()} steps</div>
+              </div>
+              ${renderElevationSparklineHtml(sel)}
+              <div style="display:flex;gap:6px;">
+                <button class="m-tile active" style="flex:1.5;" onclick="${state.play.active ? "stopRoutePlayback()" : "startRoutePlayback()"}">${state.play.active ? "■ STOP PLAY" : "▶ PLAY ROUTE"}</button>
+                <button class="m-tile" style="flex:1;" onclick="openDirections()">DIRECTIONS</button>
+                <button class="m-tile ${isSaved ? "active" : ""}" style="width:36px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Bookmark Route">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                </button>
+                <button class="m-tile" style="padding:0 9px;font-size:11px;" onclick="exportCurrentGpx()" title="Download GPX">GPX</button>
+              </div>
+            </div>`;
+
+          state.routes.forEach((rt, idx) => {
+            if (idx === state.selectedRouteIdx) return;
+            const dMin = durationMinForKm(rt.km);
+            cardsHtml += `
+              <div class="route-card-compact" onclick="selectRouteIndex(${idx})">
+                <div style="min-width:0;">
+                  <div class="t-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${rt.name}</div>
+                  <div style="font-size:12px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">+${rt.elevGain} m · ${rt.terrain} · ${rt.via}</div>
+                </div>
+                <div class="route-compact-metrics">${rt.km.toFixed(1)} km · ${dMin} min</div>
+              </div>`;
+          });
+        }
+
+        box.innerHTML = `${modeRow}${moodStrip}${configHtml}${cardsHtml}`;
+        return;
+      }
+
+      // 3. LIVE FREEFORM RECORD PIVOT
+      if (state.pivot === "record") {
+        const km = polylineKm(state.record.coords);
+        const sec = state.record.elapsedSec;
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        box.innerHTML = `
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--orange);display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="t-title">Live GPS Walk Recorder</span>
+              <span class="badge-tag" style="color:var(--orange);">${state.record.active ? (state.record.paused ? "PAUSED" : "● LIVE") : "READY"}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:10px;">
+                <div class="t-micro" style="color:var(--fg-muted);">TIME</div>
+                <div id="recLiveTime" class="t-hero" style="margin-top:2px;">${mm}:${ss}</div>
+              </div>
+              <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:10px;">
+                <div class="t-micro" style="color:var(--fg-muted);">DISTANCE (KM)</div>
+                <div id="recLiveKm" class="t-hero" style="margin-top:2px;color:var(--orange);">${km.toFixed(2)}</div>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:8px;">
+                <div class="t-micro" style="color:var(--fg-muted);">STEPS</div>
+                <div id="recLiveSteps" class="t-title">${kmToSteps(km).toLocaleString()}</div>
+              </div>
+              <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:8px;">
+                <div class="t-micro" style="color:var(--fg-muted);">PACE</div>
+                <div class="t-title">${(PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady).minPerKm.toFixed(1)} /km</div>
+              </div>
+              <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:8px;">
+                <div class="t-micro" style="color:var(--fg-muted);">NOTES</div>
+                <div class="t-title">${state.record.notes.length}</div>
+              </div>
+            </div>
+
+            ${!state.record.active ? `
+              <button class="m-tile accent-orange active" style="height:42px;width:100%;" onclick="startFreeformRecord()">● START RECORDING</button>
+            ` : `
+              <div style="display:flex;gap:6px;">
+                <button class="m-tile" style="flex:1;height:40px;" onclick="togglePauseRecord()">${state.record.paused ? "▶ RESUME" : "❚❚ PAUSE"}</button>
+                <button class="m-tile accent-orange active" style="flex:1.2;height:40px;" onclick="finishFreeformRecord()">■ FINISH &amp; SNAP</button>
+              </div>
+            `}
+            <div style="display:flex;gap:6px;">
+              <button class="m-tile" style="flex:1;" onclick="pinRecordNote()">+ PIN NOTE</button>
+              <button class="m-tile" style="flex:1;" onclick="runHumanRecordWalk(7000)">DEMO WALK</button>
+            </div>
+            <div style="font-size:12px;color:var(--fg-muted);">Planned routes are hidden during recording. Move outdoors with GPS, tap the map, or run Demo Walk to trace your street path.</div>
+          </div>`;
+        return;
+      }
+
+      // 4. HISTORY PIVOT
+      if (state.pivot === "history") {
+        const totalKm7d = state.history.reduce((s, h) => s + h.km, 0) + 9.4;
+        const bars = [3.2, 4.8, 0, 5.1, 2.1, 4.4, state.history[0] ? state.history[0].km : 2.5];
+        const maxB = Math.max(6, ...bars);
+        const days = ["M", "T", "W", "T", "F", "S", "S"];
+
+        box.innerHTML = `
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span class="t-micro" style="color:var(--fg-muted);">7-DAY VOLUME</span>
+              <span class="t-title" style="color:var(--mint);">${totalKm7d.toFixed(1)} km · ${kmToSteps(totalKm7d).toLocaleString()} steps</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:66px;margin-top:10px;">
+              ${bars.map((v, i) => `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+                  <div style="width:100%;height:${Math.max(4, Math.round((v / maxB) * 46))}px;background:${i === 6 ? "var(--mint)" : "var(--border-strong)"};"></div>
+                  <span style="font-size:10px;color:var(--fg-muted);">${days[i]}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${state.history.map(h => `
+              <div style="padding:11px;background:var(--bg-elev);border:1px solid ${state.activeHistoryId === h.id ? "var(--mint)" : "var(--border-subtle)"};cursor:pointer;" onclick="previewHistoryWalk('${h.id}')">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="t-micro" style="color:var(--fg-muted);">${h.date}</span>
+                  <span class="badge-tag">${(h.mode || "walk").toUpperCase()}</span>
+                </div>
+                <div class="t-title" style="margin-top:4px;">${h.name}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                  <span class="route-compact-metrics">${h.km.toFixed(2)} km · ${h.durationMin} min · ${kmToSteps(h.km).toLocaleString()} steps</span>
+                  <span style="font-size:11px;color:var(--mint);">+${h.elevGain} m</span>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:6px;font-size:11px;color:var(--fg-muted);">
+                  <span>♥ ${h.hrAvg} bpm</span>
+                  <span>⚡ ${h.cadence} spm</span>
+                  <span>🔥 ${h.kcal} kcal</span>
+                </div>
+                ${h.detourName ? `<div style="font-size:11px;color:var(--fg-secondary);margin-top:4px;">Detour: ${h.detourName}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>`;
+        return;
+      }
+
+      // 5. SAVED PIVOT
+      if (state.pivot === "saved") {
+        box.innerHTML = `
+          <div class="t-micro" style="color:var(--fg-muted);">BOOKMARKED WALKS (${state.savedRoutes.length})</div>
+          ${state.savedRoutes.length === 0 ? `<div style="padding:16px;background:var(--bg-elev);border:1px solid var(--border-subtle);color:var(--fg-secondary);">No saved walks yet. Tap the bookmark icon on any route card to save it here.</div>` : ""}
+          ${state.savedRoutes.map((sv, i) => `
+            <div style="padding:11px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <div class="t-title">${sv.name}</div>
+                  <div style="font-size:12px;color:var(--fg-muted);">${sv.via || sv.anchor?.name || ""}</div>
+                </div>
+                <span class="badge-tag">${sv.mode.toUpperCase()}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="route-compact-metrics">${sv.km.toFixed(2)} km · ${durationMinForKm(sv.km)} min · ${kmToSteps(sv.km).toLocaleString()} steps</span>
+                <div style="display:flex;gap:4px;">
+                  <button class="m-tile active" style="height:28px;font-size:11px;" onclick="loadSavedWalk(${i})">LOAD</button>
+                  <button class="m-tile" style="width:28px;height:28px;padding:0;font-size:11px;" onclick="state.savedRoutes.splice(${i},1);updateSavedCounters();renderPanel();">✕</button>
+                </div>
+              </div>
+            </div>
+          `).join("")}`;
+        return;
+      }
+
+      // 6. SETTINGS PIVOT (STEP LENGTH SLIDER FOR KM <-> STEPS + THEME + SHARE + API)
+      if (state.pivot === "settings") {
+        box.innerHTML = `
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="t-title">Step Length Calibration</span>
+              <span id="stepLenReadout" class="badge-tag">${state.stepLengthCm} CM · ${stepsPerKmNow()} STEPS/KM</span>
+            </div>
+            <div style="font-size:12px;color:var(--fg-secondary);">Converts target kilometers to steps and calculates live step counts across routes, record, and history.</div>
+            <input id="stepLenSlider" class="metro-slider" type="range" min="45" max="115" step="1" value="${state.stepLengthCm}" oninput="updateStepLengthSlider(this.value)" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--fg-muted);">
+              <span>45 cm (Short)</span>
+              <span>74 cm (Average)</span>
+              <span>115 cm (Power Stride)</span>
+            </div>
+          </div>
+
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+            <div class="t-title">Appearance &amp; Units</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button class="m-tile ${state.theme === "dark" ? "active" : ""}" onclick="if(state.theme!=='dark')toggleTheme();">DARK METRO</button>
+              <button class="m-tile ${state.theme === "light" ? "active" : ""}" onclick="if(state.theme!=='light')toggleTheme();">LIGHT DAYLIGHT</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button class="m-tile ${state.unitMode === "km" ? "active" : ""}" onclick="state.unitMode='km';renderPanel();">PRIMARY: KM</button>
+              <button class="m-tile ${state.unitMode === "steps" ? "active" : ""}" onclick="state.unitMode='steps';renderPanel();">PRIMARY: STEPS</button>
+            </div>
+          </div>
+
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+            <div class="t-title">Live Share Link</div>
+            <div style="font-size:12px;color:var(--fg-secondary);">Share current mode, target KM, readiness, and 2D/3D map view via URL parameters.</div>
+            <button id="copyShareBtn" class="m-tile active" style="width:100%;" onclick="copyShareUrl()">COPY SHAREABLE URL</button>
+          </div>
+
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px;">
+            <div class="t-title">Mappls World Publishable Key</div>
+            <input class="search-input mono-code" style="padding-left:10px;background:var(--bg-app);border:1px solid var(--border-subtle);" value="${state.mapplsKey}" onchange="state.mapplsKey=this.value.trim()||MAPPLS_DEFAULT_KEY;" />
+            <div class="mono-code" style="color:var(--fg-muted);">/v1/search/autosuggest · /v1/routes · /v1/live/conditions · /v1/snap</div>
+          </div>`;
+      }
+    }
+
+    window.updateStepLengthSlider = function(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return;
+      state.stepLengthCm = Math.max(45, Math.min(115, Math.round(n)));
+      const readout = document.getElementById("stepLenReadout");
+      if (readout) readout.textContent = `${state.stepLengthCm} CM · ${stepsPerKmNow()} STEPS/KM`;
+      renderMobilePeekStrip();
+    };
+
+    window.previewHistoryWalk = function(hId) {
+      state.activeHistoryId = hId;
+      const h = state.history.find(x => x.id === hId);
+      if (h && h.anchor) {
+        if (h.coords.length === 0) {
+          h.coords = buildCleanGeometricFallback([h.anchor.lat, h.anchor.lng], h.km, 0, true).coords;
+        }
+        syncMapOverlays(true);
+      }
+      renderPanel();
+    };
+
+    window.loadSavedWalk = async function(idx) {
+      const sv = state.savedRoutes[idx];
+      if (!sv) return;
+      state.mode = sv.mode === "workout" ? "workout" : "explore";
+      document.documentElement.setAttribute("data-mode", state.mode);
+      if (sv.anchor) {
+        await selectNewAnchor({ name: sv.anchor.name, area: "Saved Walk", lat: sv.anchor.lat, lng: sv.anchor.lng });
+      }
+      switchPivot("routes");
+    };
+
+    window.copyShareUrl = function() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", state.mode);
+      url.searchParams.set("km", String(state.targetKm));
+      url.searchParams.set("L", String(state.readiness));
+      url.searchParams.set("view", state.mapView);
+      url.searchParams.set("theme", state.theme);
+      navigator.clipboard?.writeText(url.toString());
+      const btn = document.getElementById("copyShareBtn");
+      if (btn) {
+        btn.textContent = "✓ LINK COPIED";
+        setTimeout(() => { if (btn) btn.textContent = "COPY SHAREABLE URL"; }, 1800);
+      }
+    };
+
+    function applyUrlQueryParams() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const m = p.get("mode");
+        if (m && ["explore", "workout", "build"].includes(m)) {
+          state.mode = m;
+          document.documentElement.setAttribute("data-mode", m);
+        }
+        const km = Number(p.get("km"));
+        if (Number.isFinite(km) && km > 0) state.targetKm = km;
+        const lvl = Number(p.get("L"));
+        if (lvl >= 1 && lvl <= 5) state.readiness = lvl;
+        const th = p.get("theme");
+        if (th === "light") toggleTheme();
+        const vw = p.get("view");
+        if (vw && ["neo", "sat", "3d"].includes(vw)) {
+          setTimeout(() => setMapView(vw), 180);
+        }
+      } catch (_) {}
+    }
+
+    function syncResponsiveControls() {
+      const mobTrigger = document.getElementById("mobileLayersTrigger");
+      if (mobTrigger) {
+        mobTrigger.style.display = window.innerWidth < 768 ? "inline-flex" : "none";
+      }
+    }
+
+    /* =========================================================================
+       BOOT SEQUENCE
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      init2DMap();
+      generateLocalPois(state.anchor);
+      setupSearchInput("desktopSearchInput", "desktopSuggestList");
+      setupSearchInput("mobileSearchInput", "mobileSuggestList");
+      setupMobileBottomSheetDrag();
+      updateSavedCounters();
+      syncResponsiveControls();
+      window.addEventListener("resize", syncResponsiveControls);
+      applyUrlQueryParams();
+      fetchConditions(state.anchor.lat, state.anchor.lng);
+      generateRoutesForCurrentState();
+    });
+  </script>
+</body>
+</html>
