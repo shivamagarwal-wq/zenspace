@@ -245,12 +245,124 @@
       min-width: 0;
     }
     .brand-word {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 19px;
+      letter-spacing: -0.01em;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: baseline;
     }
-    .brand-word span { color: var(--mint); }
+    .brand-word .brand-zen {
+      font-weight: 200;
+      font-style: normal;
+      color: var(--fg-primary);
+    }
+    .brand-word .brand-pace {
+      font-weight: 700;
+      font-style: italic;
+      color: var(--mint);
+      margin-left: 1px;
+    }
+    .metro-emoji {
+      font-family: "Segoe UI Symbol", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+      filter: grayscale(100%) contrast(135%);
+      display: inline-block;
+      line-height: 1;
+      font-style: normal;
+    }
+    .m-tile.active .metro-emoji {
+      filter: grayscale(100%) contrast(160%);
+    }
+    /* Metro Unit & Theme Switch Controls */
+    .metro-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+    }
+    .metro-toggle-pill {
+      display: inline-flex;
+      height: 36px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      padding: 2px;
+      gap: 2px;
+    }
+    .metro-toggle-opt {
+      height: 30px;
+      min-width: 54px;
+      padding: 0 10px;
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .metro-toggle-opt.active {
+      background: var(--mode-accent);
+      color: var(--mode-fg);
+    }
+    .metro-icon-toggle-btn {
+      width: 44px;
+      height: 36px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-tile);
+      color: var(--fg-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .metro-icon-toggle-btn:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+    .metro-icon-toggle-btn.active {
+      background: var(--mode-accent);
+      border-color: var(--mode-accent);
+      color: var(--mode-fg);
+    }
+    /* Top Mappls Live API Popover */
+    #mapplsApiPopover {
+      position: fixed;
+      top: 54px;
+      left: 12px;
+      width: min(368px, calc(100vw - 24px));
+      z-index: 95;
+      background: var(--bg-panel);
+      border: 1px solid var(--mint);
+      box-shadow: var(--shadow-hud);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #mapplsApiPopover.open { display: flex; }
+    /* Prototype Smartglasses Sent Banner */
+    #protoGlassesToast {
+      position: absolute;
+      top: 62px;
+      right: 12px;
+      z-index: 33;
+      width: min(330px, calc(100% - 24px));
+      background: rgba(11, 18, 26, 0.94);
+      border: 1px solid var(--mint);
+      box-shadow: var(--shadow-hud);
+      color: #F3F6FA;
+      padding: 11px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #protoGlassesToast.open { display: flex; }
     .demo-launch-btn {
       height: 28px;
       padding: 0 9px;
@@ -908,16 +1020,18 @@
 
   <!-- Slim Mobile Top Bar (< 768px) -->
   <header id="mobileTopBar">
-    <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
-      <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
+    <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+      <div style="width:32px;height:32px;color:var(--mint);flex-shrink:0;">
+        <svg width="32" height="32"><use href="#zp-shoe-logo"></use></svg>
+      </div>
+      <div class="brand-word" style="font-size:15px;"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
     </div>
     <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Launch Guided Demo">▶ DEMO</button>
     <div style="flex:1;position:relative;min-width:0;display:flex;">
-      <input id="mobileSearchInput" class="m-search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
+      <input id="mobileSearchInput" class="m-search-input" type="text" placeholder="Search..." autocomplete="off" />
       <div id="mobileSuggestList" class="suggest-list" style="top:38px;"></div>
     </div>
-    <div id="mobileWeatherChip" class="m-tile" style="height:36px;padding:0 8px;font-size:11px;white-space:nowrap;">22°C · AQI 88</div>
-    <button class="m-tile" style="width:36px;padding:0;" onclick="toggleTheme()" title="Switch Theme" aria-label="Switch Theme">☀</button>
+    <button type="button" id="mobileMapplsLiveBtn" class="m-tile" style="height:36px;padding:0 7px;font-size:10px;color:var(--mint);white-space:nowrap;" onclick="toggleMapplsPopover(event)" title="Mappls Live API Details">● MAPPLS LIVE</button>
   </header>
 
   <!-- Mobile Pinned Next-Turn Banner for DIRECTIONS -->
@@ -930,6 +1044,26 @@
     <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="stepDirectionsBy(-1)">◀</button>
     <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="stepDirectionsBy(1)">▶</button>
     <button class="m-tile" style="width:32px;height:32px;padding:0;" onclick="closeDirections()">✕</button>
+  </div>
+
+  <!-- Top Mappls Live API Details Popover -->
+  <div id="mapplsApiPopover">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span class="t-micro" style="color:var(--mint);">● MAPPLS WORLD LIVE API</span>
+      <button type="button" class="m-tile" style="width:26px;height:26px;padding:0;font-size:11px;" onclick="closeMapplsPopover()">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--fg-secondary);">Active live geospatial engine with automatic OSRM &amp; Open-Meteo resilience.</div>
+    <div>
+      <div class="t-micro" style="color:var(--fg-muted);margin-bottom:4px;">PUBLISHABLE KEY</div>
+      <input id="mapplsKeyTopInput" class="search-input mono-code" style="padding-left:8px;height:32px;background:var(--bg-app);border:1px solid var(--border-subtle);" value="mpk_YXwNY4DnrWFohcs9LFJL6Z7w1HDK8KME" onchange="updateMapplsKey(this.value)" />
+    </div>
+    <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:7px 8px;display:flex;flex-direction:column;gap:3px;">
+      <div class="mono-code" style="color:var(--mint);">✓ /v1/search/autosuggest</div>
+      <div class="mono-code" style="color:var(--mint);">✓ /v1/routes (footway profile)</div>
+      <div class="mono-code" style="color:var(--mint);">✓ /v1/live/conditions (Temp &amp; AQI)</div>
+      <div class="mono-code" style="color:var(--mint);">✓ /v1/snap (GPS trace road-snap)</div>
+    </div>
+    <button type="button" class="m-tile active" style="height:30px;font-size:11px;" onclick="fetchConditions(state.anchor.lat,state.anchor.lng);closeMapplsPopover();">↻ PING LIVE CONDITIONS</button>
   </div>
 
   <div id="appShell">
@@ -957,13 +1091,12 @@
           <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
             <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
           </div>
-          <div class="brand-word">Zen<span>Pace</span></div>
+          <div class="brand-word"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
           <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Watch Interactive Tour">▶ DEMO</button>
         </div>
         <div style="display:flex;align-items:center;gap:4px;">
-          <span id="apiStatusBadge" class="m-tile" style="height:30px;padding:0 7px;font-size:10px;color:var(--mint);cursor:default;" title="Mappls World API + Live Fallback Ready">■ MAPPLS</span>
-          <button id="themeBtnDesktop" class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleTheme()" title="Toggle Dark / Light Theme">☀</button>
-          <button class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleSidebar(true)" title="Collapse Studio Panel">&lt;</button>
+          <button type="button" id="apiStatusBadge" class="m-tile" style="height:30px;padding:0 8px;font-size:10px;color:var(--mint);" onclick="toggleMapplsPopover(event)" title="View Mappls Live API Details">● MAPPLS LIVE</button>
+          <button type="button" class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleSidebar(true)" title="Collapse Studio Panel">&lt;</button>
         </div>
       </div>
 
@@ -1016,8 +1149,22 @@
         <div style="width:28px;height:28px;color:var(--mint);display:flex;">
           <svg width="28" height="28"><use href="#zp-shoe-logo"></use></svg>
         </div>
-        <span class="brand-word" style="font-size:16px;">Zen<span>Pace</span></span>
+        <span class="brand-word" style="font-size:17px;"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></span>
       </button>
+
+      <!-- Prototype Smartglasses Route Handoff Overlay -->
+      <div id="protoGlassesToast">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(22,199,154,0.35);padding-bottom:5px;">
+          <span class="t-micro" style="color:#16C79A;">👓 SMARTGLASSES · ROUTE QUEUED (PROTO)</span>
+          <button type="button" style="background:none;border:none;color:#94A3B8;cursor:pointer;font-size:13px;padding:0 2px;" onclick="dismissGlassesProto()">✕</button>
+        </div>
+        <div id="protoGlassesRouteTitle" class="t-title" style="color:#FFFFFF;">Chhatarpur · Quiet Canopy Loop</div>
+        <div id="protoGlassesMeta" style="font-size:12px;color:#A7F3D0;">2.00 km · 25 min · Turn-by-turn waveguide HUD armed</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.05);border:1px solid rgba(22,199,154,0.28);padding:6px 8px;font-size:11px;color:#CBD5E1;">
+          <span>BLE Link: <strong style="color:#16C79A;">ZenGlass Proto-01</strong></span>
+          <span>Battery: <strong>94%</strong></span>
+        </div>
+      </div>
 
       <!-- Pan-to-Search Trigger -->
       <button id="panSearchBtn" onclick="applyPannedLocation()">↻ FIND ROUTES HERE</button>
@@ -1213,6 +1360,21 @@
       workout: [5, 10, 15, 20]
     };
 
+    const READINESS_META = {
+      1: { emoji: "🌙", label: "L1", desc: "Recovery" },
+      2: { emoji: "🍃", label: "L2", desc: "Easy" },
+      3: { emoji: "🚶", label: "L3", desc: "Steady" },
+      4: { emoji: "⚡", label: "L4", desc: "Brisk" },
+      5: { emoji: "🔥", label: "L5", desc: "Peak" }
+    };
+
+    const RING_PROTO_PROFILES = [
+      { sleep: "7h 42m", hrv: 68, restHr: 56, recovery: 86, readiness: 2, mood: "calm", note: "Balanced recovery — flat shaded loop recommended" },
+      { sleep: "8h 14m", hrv: 79, restHr: 53, recovery: 94, readiness: 4, mood: "energized", note: "High HRV readiness — brisk tempo stride unlocked" },
+      { sleep: "6h 28m", hrv: 52, restHr: 61, recovery: 71, readiness: 1, mood: "reset", note: "Light sleep — gentle recovery walk advised" },
+      { sleep: "7h 55m", hrv: 72, restHr: 55, recovery: 89, readiness: 3, mood: "focus", note: "Steady autonomic tone — unbroken cadence loop" }
+    ];
+
     const BUILTIN_PLACES = [
       { name: "Chhatarpur Enclave", area: "South Delhi", lat: 28.5065, lng: 77.1750, streets: ["Dhan Mill Lane", "100 Feet Road", "Mandir Marg", "CDR Chowk Greenway"] },
       { name: "The Dhan Mill Compound", area: "Chhatarpur, New Delhi", lat: 28.5082, lng: 77.1714, streets: ["Dhan Mill Courtyard", "SSN Marg", "100 Feet Road", "Qutab Green Belt"] },
@@ -1228,8 +1390,20 @@
       theme: "dark",
       pivot: "routes",        // 'routes' | 'record' | 'history' | 'settings' | 'saved'
       mode: "explore",        // 'explore' | 'workout' | 'build'
+      intentSource: "ring",   // 'ring' | 'custom'
       mood: "calm",           // 'calm' | 'reset' | 'social' | 'focus' | 'energized'
       readiness: 2,           // 1..5
+      ringProfileIdx: 0,
+      ringSyncing: false,
+      ringData: {
+        sleep: "7h 42m",
+        hrv: 68,
+        restHr: 56,
+        recovery: 86,
+        lastSync: "Synced · Arzen Ring",
+        note: "Balanced recovery — flat shaded loop recommended"
+      },
+      glassesProtoSentId: null,
       targetKm: 2,            // Explore: 2,5,8,10 | Workout: 5,10,15,20
       unitMode: "km",         // 'km' | 'steps'
       paceKey: "steady",      // 'easy' | 'steady' | 'brisk' | 'power'
@@ -3451,11 +3625,14 @@
     /* =========================================================================
        THEME, PIVOTS, MODES & MOBILE 3-SNAP BOTTOM SHEET
        ========================================================================= */
+    function setThemeMode(targetTheme) {
+      if (targetTheme === state.theme) return;
+      toggleTheme();
+    }
+
     function toggleTheme() {
       state.theme = state.theme === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", state.theme);
-      const sym = state.theme === "dark" ? "☀" : "☾";
-      document.getElementById("themeBtnDesktop").textContent = sym;
 
       if (map3d) {
         const cam = {
@@ -3847,11 +4024,14 @@
                   <div style="font-size:12px;color:var(--fg-muted);">${kmToSteps(br.km).toLocaleString()} steps</div>
                 </div>
                 ${renderElevationSparklineHtml(br)}
+                <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:6px;">
+                  <button type="button" class="m-tile active" onclick="${state.play.active ? "stopRoutePlayback()" : "startRoutePlayback()"}">${state.play.active ? "■ STOP" : "▶ START"}</button>
+                  <button type="button" class="m-tile ${state.glassesProtoSentId === br.id ? "active" : ""}" onclick="sendRouteToGlassesProto()">${state.glassesProtoSentId === br.id ? "✓ SENT TO GLASSES" : "👓 SEND TO GLASSES"}</button>
+                </div>
                 <div style="display:flex;gap:6px;">
-                  <button class="m-tile active" style="flex:1.5;" onclick="startRoutePlayback()">▶ PLAY ROUTE</button>
-                  <button class="m-tile" style="flex:1;" onclick="openDirections()">DIRECTIONS</button>
-                  <button class="m-tile" style="width:36px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Save Custom Route">★</button>
-                  <button class="m-tile" style="padding:0 9px;font-size:11px;" onclick="exportCurrentGpx()">GPX</button>
+                  <button type="button" class="m-tile" style="flex:1;height:32px;font-size:12px;" onclick="openDirections()">DIRECTIONS</button>
+                  <button type="button" class="m-tile" style="width:34px;height:32px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Save Custom Route">★</button>
+                  <button type="button" class="m-tile" style="height:32px;padding:0 10px;font-size:11px;" onclick="exportCurrentGpx()">GPX</button>
                 </div>
               </div>
             ` : ""}
@@ -3871,23 +4051,64 @@
           return;
         }
 
-        // EXPLORE & WORKOUT VIEW
+        // EXPLORE & WORKOUT VIEW: Sync with Arzen Ring OR Custom Mood
         const moods = ["calm", "reset", "social", "focus", "energized"];
-        const moodStrip = `
-          <div class="grid-5">
-            ${moods.map(m => `<button class="mood-btn ${state.mood === m ? "active" : ""}" onclick="state.mood='${m}';generateRoutesForCurrentState();">${m.toUpperCase()}</button>`).join("")}
+        const rMeta = READINESS_META[state.readiness] || READINESS_META[2];
+        const rd = state.ringData;
+
+        const sourceSelectorHtml = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button type="button" class="m-tile ${state.intentSource === "ring" ? "active" : ""}" style="height:32px;font-size:11px;" onclick="setIntentSource('ring')">◎ SYNC WITH RING</button>
+            <button type="button" class="m-tile ${state.intentSource === "custom" ? "active" : ""}" style="height:32px;font-size:11px;" onclick="setIntentSource('custom')">✦ CUSTOM MOOD</button>
           </div>`;
+
+        const moodOrRingHtml = state.intentSource === "ring"
+          ? `
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--mode-accent);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="t-micro" style="color:var(--mode-accent);">◎ ${rd.lastSync.toUpperCase()}</span>
+                <button type="button" class="m-tile" style="height:26px;padding:0 8px;font-size:10px;" onclick="triggerArzenRingSync()">${state.ringSyncing ? "SYNCING..." : "↻ SYNC RING"}</button>
+              </div>
+              <div class="grid-4">
+                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SLEEP</div>
+                  <div style="font-size:13px;font-weight:600;">${rd.sleep}</div>
+                </div>
+                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">HRV</div>
+                  <div style="font-size:13px;font-weight:600;color:var(--mode-accent);">${rd.hrv} ms</div>
+                </div>
+                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">REST HR</div>
+                  <div style="font-size:13px;font-weight:600;">${rd.restHr} bpm</div>
+                </div>
+                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SCORE</div>
+                  <div style="font-size:13px;font-weight:600;">${rd.recovery}%</div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fg-secondary);">
+                <span>${rd.note}</span>
+                <span class="badge-tag"><span class="metro-emoji">${rMeta.emoji}</span> ${rMeta.label} · ${state.mood.toUpperCase()}</span>
+              </div>
+            </div>`
+          : `
+            <div class="grid-5">
+              ${moods.map(m => `<button type="button" class="mood-btn ${state.mood === m ? "active" : ""}" onclick="state.mood='${m}';generateRoutesForCurrentState();">${m.toUpperCase()}</button>`).join("")}
+            </div>`;
+
+        const moodStrip = `${sourceSelectorHtml}${moodOrRingHtml}`;
 
         const kmChoices = KM_OPTIONS[state.mode === "workout" ? "workout" : "explore"];
         const paceInfo = PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady;
         const targetSummary = state.unitMode === "steps"
           ? formatStepsShort(kmToSteps(state.targetKm)).toUpperCase()
           : `${state.targetKm} KM`;
-        const summaryLine = `L${state.readiness} · ${targetSummary} · ${paceInfo.label} · ${state.isLoop ? "LOOP" : "ONE-WAY"}${state.avoidWaterlogs ? " · DRY" : ""}`;
+        const summaryLine = `<span class="metro-emoji">${rMeta.emoji}</span> L${state.readiness} · ${targetSummary} · ${paceInfo.label} · ${state.isLoop ? "LOOP" : "ONE-WAY"}${state.avoidWaterlogs ? " · DRY" : ""}`;
 
         const configHtml = `
           <div>
-            <button class="config-bar" onclick="state.configOpen=!state.configOpen;renderPanel();">
+            <button type="button" class="config-bar" onclick="state.configOpen=!state.configOpen;renderPanel();">
               <span style="display:inline-flex;align-items:center;gap:8px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2">
                   <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.3" fill="var(--bg-elev)"/>
@@ -3902,18 +4123,24 @@
               <div>
                 <div class="t-micro" style="color:var(--fg-muted);margin-bottom:5px;">READINESS</div>
                 <div class="grid-5">
-                  ${[1, 2, 3, 4, 5].map(lvl => `<button class="m-tile ${state.readiness === lvl ? "active" : ""}" style="height:32px;padding:0;" onclick="state.readiness=${lvl};generateRoutesForCurrentState();">L${lvl}</button>`).join("")}
+                  ${[1, 2, 3, 4, 5].map(lvl => {
+                    const rm = READINESS_META[lvl];
+                    return `<button type="button" class="m-tile ${state.readiness === lvl ? "active" : ""}" style="height:44px;padding:0;flex-direction:column;gap:2px;" title="${rm.label} · ${rm.desc}" onclick="state.readiness=${lvl};generateRoutesForCurrentState();">
+                      <span class="metro-emoji" style="font-size:14px;">${rm.emoji}</span>
+                      <span style="font-size:11px;font-weight:700;">L${lvl}</span>
+                    </button>`;
+                  }).join("")}
                 </div>
               </div>
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
                   <span class="t-micro" style="color:var(--fg-muted);">TARGET</span>
-                  <button style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="state.unitMode=state.unitMode==='km'?'steps':'km';renderPanel();">KM ⇄ STEPS (${state.stepLengthCm} CM)</button>
+                  <button type="button" style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="state.unitMode=state.unitMode==='km'?'steps':'km';renderPanel();">KM ⇄ STEPS (${state.stepLengthCm} CM)</button>
                 </div>
                 <div class="grid-4">
                   ${kmChoices.map(k => {
                     const lbl = state.unitMode === "steps" ? formatStepsShort(kmToSteps(k)).replace(" steps", "").toUpperCase() : `${k} KM`;
-                    return `<button class="m-tile ${state.targetKm === k ? "active" : ""}" style="height:32px;padding:0;font-size:12px;" onclick="state.targetKm=${k};generateRoutesForCurrentState();">${lbl}</button>`;
+                    return `<button type="button" class="m-tile ${state.targetKm === k ? "active" : ""}" style="height:32px;padding:0;font-size:12px;" onclick="state.targetKm=${k};generateRoutesForCurrentState();">${lbl}</button>`;
                   }).join("")}
                 </div>
               </div>
@@ -3923,12 +4150,12 @@
                   <span class="t-micro" style="color:var(--mode-accent);">${paceInfo.minPerKm.toFixed(1)} MIN/KM · ${paceInfo.kmh.toFixed(1)} KM/H</span>
                 </div>
                 <div class="grid-4">
-                  ${Object.keys(PACE_PRESETS).map(pk => `<button class="m-tile ${state.paceKey === pk ? "active" : ""}" style="height:32px;padding:0;font-size:11px;" onclick="state.paceKey='${pk}';renderPanel();">${PACE_PRESETS[pk].label}</button>`).join("")}
+                  ${Object.keys(PACE_PRESETS).map(pk => `<button type="button" class="m-tile ${state.paceKey === pk ? "active" : ""}" style="height:32px;padding:0;font-size:11px;" onclick="state.paceKey='${pk}';renderPanel();">${PACE_PRESETS[pk].label}</button>`).join("")}
                 </div>
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button class="m-tile ${state.isLoop ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.isLoop=!state.isLoop;generateRoutesForCurrentState();">${state.isLoop ? "LOOP" : "ONE-WAY"}</button>
-                <button class="m-tile ${state.avoidWaterlogs ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.avoidWaterlogs=!state.avoidWaterlogs;generateRoutesForCurrentState();">AVOID WATERLOGS</button>
+                <button type="button" class="m-tile ${state.isLoop ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.isLoop=!state.isLoop;generateRoutesForCurrentState();">${state.isLoop ? "LOOP" : "ONE-WAY"}</button>
+                <button type="button" class="m-tile ${state.avoidWaterlogs ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.avoidWaterlogs=!state.avoidWaterlogs;generateRoutesForCurrentState();">AVOID WATERLOGS</button>
               </div>
             </div>
           </div>`;
@@ -3939,6 +4166,7 @@
           const isSaved = state.savedRoutes.some(s => s.name === sel.name);
           const dur = durationMinForKm(sel.km);
           const stepsCount = kmToSteps(sel.km);
+          const sentToGlasses = state.glassesProtoSentId === sel.id;
           cardsHtml += `
             <div class="route-card-active">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
@@ -3954,13 +4182,16 @@
                 <div style="font-size:12px;color:var(--fg-muted);">${stepsCount.toLocaleString()} steps</div>
               </div>
               ${renderElevationSparklineHtml(sel)}
+              <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:6px;">
+                <button type="button" class="m-tile active" onclick="${state.play.active ? "stopRoutePlayback()" : "startRoutePlayback()"}">${state.play.active ? "■ STOP" : "▶ START"}</button>
+                <button type="button" class="m-tile ${sentToGlasses ? "active" : ""}" onclick="sendRouteToGlassesProto()" title="Prototype Placeholder: Send route to Smartglasses">${sentToGlasses ? "✓ ON GLASSES" : "👓 SEND TO GLASSES"}</button>
+              </div>
               <div style="display:flex;gap:6px;">
-                <button class="m-tile active" style="flex:1.5;" onclick="${state.play.active ? "stopRoutePlayback()" : "startRoutePlayback()"}">${state.play.active ? "■ STOP PLAY" : "▶ PLAY ROUTE"}</button>
-                <button class="m-tile" style="flex:1;" onclick="openDirections()">DIRECTIONS</button>
-                <button class="m-tile ${isSaved ? "active" : ""}" style="width:36px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Bookmark Route">
+                <button type="button" class="m-tile" style="flex:1;height:32px;font-size:12px;" onclick="openDirections()">DIRECTIONS</button>
+                <button type="button" class="m-tile ${isSaved ? "active" : ""}" style="width:34px;height:32px;padding:0;" onclick="toggleSaveCurrentRoute()" title="Bookmark Route">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                 </button>
-                <button class="m-tile" style="padding:0 9px;font-size:11px;" onclick="exportCurrentGpx()" title="Download GPX">GPX</button>
+                <button type="button" class="m-tile" style="height:32px;padding:0 10px;font-size:11px;" onclick="exportCurrentGpx()" title="Download GPX">GPX</button>
               </div>
             </div>`;
 
@@ -4175,48 +4406,148 @@
         return;
       }
 
-      // 6. SETTINGS PIVOT (STEP LENGTH SLIDER FOR KM <-> STEPS + THEME + SHARE + API)
+      // 6. SETTINGS PIVOT (ICON-ONLY THEME + KM/STEPS TOGGLE + STEP LENGTH SLIDER)
       if (state.pivot === "settings") {
         box.innerHTML = `
+          <!-- Theme Row: Icons Only (Moon / Sun) -->
+          <div class="metro-switch-row">
+            <div>
+              <div class="t-title">Theme</div>
+              <div style="font-size:12px;color:var(--fg-muted);">Interface appearance</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="metro-icon-toggle-btn ${state.theme === "dark" ? "active" : ""}" onclick="setThemeMode('dark')" title="Dark Mode" aria-label="Dark Mode">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+              </button>
+              <button type="button" class="metro-icon-toggle-btn ${state.theme === "light" ? "active" : ""}" onclick="setThemeMode('light')" title="Light Mode" aria-label="Light Mode">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="12" cy="12" r="5"/>
+                  <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                  <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Distance / Step Unit Toggle -->
+          <div class="metro-switch-row">
+            <div>
+              <div class="t-title">Distance Unit</div>
+              <div style="font-size:12px;color:var(--fg-muted);">Switch target presets between KM and Steps</div>
+            </div>
+            <div class="metro-toggle-pill" role="group" aria-label="Distance Unit Toggle">
+              <button type="button" class="metro-toggle-opt ${state.unitMode === "km" ? "active" : ""}" onclick="state.unitMode='km';renderPanel();">KM</button>
+              <button type="button" class="metro-toggle-opt ${state.unitMode === "steps" ? "active" : ""}" onclick="state.unitMode='steps';renderPanel();">STEPS</button>
+            </div>
+          </div>
+
+          <!-- Step Length Calibration Slider -->
           <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="t-title">Step Length Calibration</span>
               <span id="stepLenReadout" class="badge-tag">${state.stepLengthCm} CM · ${stepsPerKmNow()} STEPS/KM</span>
             </div>
-            <div style="font-size:12px;color:var(--fg-secondary);">Converts target kilometers to steps and calculates live step counts across routes, record, and history.</div>
+            <div style="font-size:12px;color:var(--fg-secondary);">Calibrates kilometer-to-step conversions across routes, live recording, and walk history.</div>
             <input id="stepLenSlider" class="metro-slider" type="range" min="45" max="115" step="1" value="${state.stepLengthCm}" oninput="updateStepLengthSlider(this.value)" />
             <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--fg-muted);">
               <span>45 cm (Short)</span>
               <span>74 cm (Average)</span>
               <span>115 cm (Power Stride)</span>
             </div>
-          </div>
-
-          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
-            <div class="t-title">Appearance &amp; Units</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              <button class="m-tile ${state.theme === "dark" ? "active" : ""}" onclick="if(state.theme!=='dark')toggleTheme();">DARK METRO</button>
-              <button class="m-tile ${state.theme === "light" ? "active" : ""}" onclick="if(state.theme!=='light')toggleTheme();">LIGHT DAYLIGHT</button>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              <button class="m-tile ${state.unitMode === "km" ? "active" : ""}" onclick="state.unitMode='km';renderPanel();">PRIMARY: KM</button>
-              <button class="m-tile ${state.unitMode === "steps" ? "active" : ""}" onclick="state.unitMode='steps';renderPanel();">PRIMARY: STEPS</button>
-            </div>
-          </div>
-
-          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
-            <div class="t-title">Live Share Link</div>
-            <div style="font-size:12px;color:var(--fg-secondary);">Share current mode, target KM, readiness, and 2D/3D map view via URL parameters.</div>
-            <button id="copyShareBtn" class="m-tile active" style="width:100%;" onclick="copyShareUrl()">COPY SHAREABLE URL</button>
-          </div>
-
-          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px;">
-            <div class="t-title">Mappls World Publishable Key</div>
-            <input class="search-input mono-code" style="padding-left:10px;background:var(--bg-app);border:1px solid var(--border-subtle);" value="${state.mapplsKey}" onchange="state.mapplsKey=this.value.trim()||MAPPLS_DEFAULT_KEY;" />
-            <div class="mono-code" style="color:var(--fg-muted);">/v1/search/autosuggest · /v1/routes · /v1/live/conditions · /v1/snap</div>
           </div>`;
       }
     }
+
+    window.toggleMapplsPopover = function(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById("mapplsApiPopover");
+      if (!pop) return;
+      const inp = document.getElementById("mapplsKeyTopInput");
+      if (inp) inp.value = state.mapplsKey;
+      if (window.innerWidth < 768) {
+        pop.style.left = "8px";
+        pop.style.top = "54px";
+      } else {
+        pop.style.left = "12px";
+        pop.style.top = "52px";
+      }
+      pop.classList.toggle("open");
+    };
+
+    window.closeMapplsPopover = function() {
+      document.getElementById("mapplsApiPopover")?.classList.remove("open");
+    };
+
+    window.updateMapplsKey = function(val) {
+      state.mapplsKey = (val || "").trim() || MAPPLS_DEFAULT_KEY;
+    };
+
+    document.addEventListener("click", e => {
+      const pop = document.getElementById("mapplsApiPopover");
+      if (!pop || !pop.classList.contains("open")) return;
+      const b1 = document.getElementById("apiStatusBadge");
+      const b2 = document.getElementById("mobileMapplsLiveBtn");
+      if (!pop.contains(e.target) && e.target !== b1 && e.target !== b2) {
+        pop.classList.remove("open");
+      }
+    });
+
+    window.setIntentSource = function(src) {
+      state.intentSource = src === "custom" ? "custom" : "ring";
+      if (state.intentSource === "ring") {
+        const prof = RING_PROTO_PROFILES[state.ringProfileIdx % RING_PROTO_PROFILES.length];
+        state.readiness = prof.readiness;
+        state.mood = prof.mood;
+        generateRoutesForCurrentState();
+      } else {
+        renderPanel();
+      }
+    };
+
+    window.triggerArzenRingSync = function() {
+      if (state.ringSyncing) return;
+      state.ringSyncing = true;
+      renderPanel();
+      setTimeout(() => {
+        state.ringProfileIdx = (state.ringProfileIdx + 1) % RING_PROTO_PROFILES.length;
+        const prof = RING_PROTO_PROFILES[state.ringProfileIdx];
+        state.ringData = {
+          sleep: prof.sleep,
+          hrv: prof.hrv,
+          restHr: prof.restHr,
+          recovery: prof.recovery,
+          lastSync: "Synced just now · Arzen Ring",
+          note: prof.note
+        };
+        state.readiness = prof.readiness;
+        state.mood = prof.mood;
+        state.ringSyncing = false;
+        generateRoutesForCurrentState();
+      }, 520);
+    };
+
+    window.sendRouteToGlassesProto = function() {
+      const rt = activeDisplayRoute();
+      if (!rt) return;
+      state.glassesProtoSentId = rt.id;
+      const toast = document.getElementById("protoGlassesToast");
+      const titleEl = document.getElementById("protoGlassesRouteTitle");
+      const metaEl = document.getElementById("protoGlassesMeta");
+      if (titleEl) titleEl.textContent = rt.name;
+      if (metaEl) {
+        metaEl.textContent = `${rt.km.toFixed(2)} km · ${durationMinForKm(rt.km)} min · ${kmToSteps(rt.km).toLocaleString()} steps · Waveguide AR HUD ready`;
+      }
+      if (toast) toast.classList.add("open");
+      renderPanel();
+    };
+
+    window.dismissGlassesProto = function() {
+      document.getElementById("protoGlassesToast")?.classList.remove("open");
+    };
 
     window.updateStepLengthSlider = function(val) {
       const n = Number(val);
