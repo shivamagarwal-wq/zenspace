@@ -231,12 +231,95 @@
 
     /* Header & Pivots */
     .sb-header {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
+      height: 52px;
+      padding: 0 12px;
       border-bottom: 1px solid var(--border-subtle);
       gap: 6px;
+      flex-shrink: 0;
+    }
+    .topbar-normal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 6px;
+      min-width: 0;
+    }
+    .topbar-search-pane {
+      display: none;
+      align-items: center;
+      width: 100%;
+      gap: 6px;
+      min-width: 0;
+    }
+    .sb-header.search-open .topbar-normal-row,
+    #mobileTopBar.search-open .topbar-normal-row {
+      display: none !important;
+    }
+    .sb-header.search-open .topbar-search-pane,
+    #mobileTopBar.search-open .topbar-search-pane {
+      display: flex !important;
+    }
+    .topbar-search-field {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--mode-accent);
+      padding: 0 8px;
+      gap: 7px;
+    }
+    .topbar-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      color: var(--fg-primary);
+    }
+    .topbar-suggest-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      width: 100%;
+      background: var(--bg-panel);
+      border-bottom: 2px solid var(--mode-accent);
+      border-left: none;
+      border-right: none;
+      border-top: 1px solid var(--border-strong);
+      z-index: 98;
+      max-height: min(320px, 58dvh);
+      overflow-y: auto;
+      box-shadow: var(--shadow-hud);
+      display: none;
+    }
+    .sb-header.search-open .topbar-suggest-dropdown.has-items,
+    #mobileTopBar.search-open .topbar-suggest-dropdown.has-items {
+      display: block;
+    }
+    .active-place-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .active-place-bar:hover {
+      border-color: var(--mode-accent);
+      background: var(--bg-tile);
     }
     .brand-cluster {
       display: flex;
@@ -467,15 +550,25 @@
       display: none;
     }
     .suggest-item {
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border-subtle);
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .suggest-item:hover { background: var(--bg-tile-hover); }
+    .suggest-section-hdr {
+      padding: 6px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border-subtle);
+    }
 
     /* Mode & Mood Grids */
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -859,31 +952,23 @@
       #mobileTopBar {
         display: flex;
         align-items: center;
-        gap: 6px;
         position: fixed;
         top: 0;
         left: 0;
         right: 0;
-        height: 50px;
+        height: 52px;
         padding: 0 8px;
         background: var(--bg-panel);
         border-bottom: 1px solid var(--border-subtle);
-        z-index: 60;
+        z-index: 70;
       }
-      #mobileTopBar .m-search-input {
-        flex: 1;
-        height: 36px;
-        background: var(--bg-elev);
-        border: 1px solid var(--border-subtle);
-        padding: 0 8px;
+      #mobileTopBar .topbar-search-input {
         font-size: 16px; /* Prevents iOS Safari auto-zoom */
-        min-width: 0;
-        outline: none;
       }
 
       #mobileNextTurnBanner {
         position: fixed;
-        top: 50px;
+        top: 52px;
         left: 0;
         right: 0;
         z-index: 58;
@@ -951,7 +1036,7 @@
         gap: 10px;
         flex: 1;
       }
-      .desktop-search-block { display: none; }
+      .desktop-search-block { display: block; }
 
       #mobileBottomNav {
         display: grid;
@@ -1018,20 +1103,42 @@
     </defs>
   </svg>
 
-  <!-- Slim Mobile Top Bar (< 768px) -->
+  <!-- Unified Mobile Top Bar (< 768px) with Expandable Full-Width Search Pane -->
   <header id="mobileTopBar">
-    <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-      <div style="width:32px;height:32px;color:var(--mint);flex-shrink:0;">
-        <svg width="32" height="32"><use href="#zp-shoe-logo"></use></svg>
+    <div class="topbar-normal-row">
+      <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+        <div style="width:32px;height:32px;color:var(--mint);flex-shrink:0;">
+          <svg width="32" height="32"><use href="#zp-shoe-logo"></use></svg>
+        </div>
+        <div class="brand-word" style="font-size:17px;"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
+        <button type="button" class="demo-launch-btn" style="height:32px;padding:0 9px;" onclick="startGuidedDemo()" title="Launch Guided Demo">▶ DEMO</button>
       </div>
-      <div class="brand-word" style="font-size:15px;"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+        <button type="button" class="m-tile" style="width:34px;height:32px;padding:0;" onclick="openTopSearchPane('mobile')" title="Search Place" aria-label="Search Place">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <button type="button" id="mobileMapplsLiveBtn" class="m-tile" style="height:32px;padding:0 9px;font-size:11px;color:var(--mint);white-space:nowrap;" onclick="toggleMapplsPopover(event)" title="Mappls API Details">● MAPPLS</button>
+      </div>
     </div>
-    <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Launch Guided Demo">▶ DEMO</button>
-    <div style="flex:1;position:relative;min-width:0;display:flex;">
-      <input id="mobileSearchInput" class="m-search-input" type="text" placeholder="Search..." autocomplete="off" />
-      <div id="mobileSuggestList" class="suggest-list" style="top:38px;"></div>
+
+    <div class="topbar-search-pane">
+      <div class="topbar-search-field">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2" style="flex-shrink:0;">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="mobileSearchInput" class="topbar-search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
+      </div>
+      <button type="button" class="m-tile" style="width:36px;height:36px;padding:0;color:var(--mode-accent);flex-shrink:0;" onclick="locateUserGPS();closeTopSearchPanes();" title="Use Live GPS">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+        </svg>
+      </button>
+      <button type="button" class="m-tile" style="width:36px;height:36px;padding:0;flex-shrink:0;" onclick="closeTopSearchPanes()" title="Close Search" aria-label="Close Search">✕</button>
     </div>
-    <button type="button" id="mobileMapplsLiveBtn" class="m-tile" style="height:36px;padding:0 7px;font-size:10px;color:var(--mint);white-space:nowrap;" onclick="toggleMapplsPopover(event)" title="Mappls Live API Details">● MAPPLS LIVE</button>
+
+    <div id="mobileSuggestList" class="topbar-suggest-dropdown"></div>
   </header>
 
   <!-- Mobile Pinned Next-Turn Banner for DIRECTIONS -->
@@ -1049,7 +1156,7 @@
   <!-- Top Mappls Live API Details Popover -->
   <div id="mapplsApiPopover">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <span class="t-micro" style="color:var(--mint);">● MAPPLS WORLD LIVE API</span>
+      <span class="t-micro" style="color:var(--mint);">● MAPPLS API</span>
       <button type="button" class="m-tile" style="width:26px;height:26px;padding:0;font-size:11px;" onclick="closeMapplsPopover()">✕</button>
     </div>
     <div style="font-size:12px;color:var(--fg-secondary);">Active live geospatial engine with automatic OSRM &amp; Open-Meteo resilience.</div>
@@ -1085,19 +1192,43 @@
       <!-- Mobile Peek Summary Strip -->
       <div id="mobilePeekStrip"></div>
 
-      <!-- Desktop Top Header -->
-      <div class="sb-header">
-        <div class="brand-cluster">
-          <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
-            <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
+      <!-- Desktop Top Header with Matching Expandable Full-Width Search Pane -->
+      <div class="sb-header" id="desktopTopHeader">
+        <div class="topbar-normal-row">
+          <div class="brand-cluster">
+            <div style="width:34px;height:34px;color:var(--mint);flex-shrink:0;">
+              <svg width="34" height="34"><use href="#zp-shoe-logo"></use></svg>
+            </div>
+            <div class="brand-word"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
+            <button type="button" class="demo-launch-btn" style="height:32px;padding:0 9px;" onclick="startGuidedDemo()" title="Watch Interactive Tour">▶ DEMO</button>
           </div>
-          <div class="brand-word"><span class="brand-zen">Zen</span><span class="brand-pace">Pace</span></div>
-          <button class="demo-launch-btn" onclick="startGuidedDemo()" title="Watch Interactive Tour">▶ DEMO</button>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+            <button type="button" class="m-tile" style="width:32px;height:32px;padding:0;" onclick="openTopSearchPane('desktop')" title="Search Place" aria-label="Search Place">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </button>
+            <button type="button" id="apiStatusBadge" class="m-tile" style="height:32px;padding:0 9px;font-size:11px;color:var(--mint);white-space:nowrap;" onclick="toggleMapplsPopover(event)" title="View Mappls API Details">● MAPPLS</button>
+            <button type="button" class="m-tile" style="width:32px;height:32px;padding:0;" onclick="toggleSidebar(true)" title="Collapse Studio Panel">&lt;</button>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <button type="button" id="apiStatusBadge" class="m-tile" style="height:30px;padding:0 8px;font-size:10px;color:var(--mint);" onclick="toggleMapplsPopover(event)" title="View Mappls Live API Details">● MAPPLS LIVE</button>
-          <button type="button" class="m-tile" style="width:30px;height:30px;padding:0;" onclick="toggleSidebar(true)" title="Collapse Studio Panel">&lt;</button>
+
+        <div class="topbar-search-pane">
+          <div class="topbar-search-field">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2" style="flex-shrink:0;">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="desktopSearchInput" class="topbar-search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
+          </div>
+          <button type="button" class="m-tile" style="width:36px;height:36px;padding:0;color:var(--mode-accent);flex-shrink:0;" onclick="locateUserGPS();closeTopSearchPanes();" title="Lock onto Live GPS">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+            </svg>
+          </button>
+          <button type="button" class="m-tile" style="width:36px;height:36px;padding:0;flex-shrink:0;" onclick="closeTopSearchPanes()" title="Close Search" aria-label="Close Search">✕</button>
         </div>
+
+        <div id="desktopSuggestList" class="topbar-suggest-dropdown"></div>
       </div>
 
       <!-- Desktop Lowercase Metro Pivots -->
@@ -1116,21 +1247,19 @@
 
       <!-- Scrollable Studio Body -->
       <div id="panelScroll">
-        <!-- Search Block (Routes View) -->
+        <!-- Active Starting Location Strip (Consistent on Phone & PC; opens top-bar Search Pane) -->
         <div id="desktopSearchWrap" class="desktop-search-block">
-          <div class="search-row">
-            <div class="search-input-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="position:absolute;left:10px;color:var(--fg-muted);pointer-events:none;">
+          <div class="active-place-bar" onclick="openTopSearchPane()">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2" style="flex-shrink:0;">
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
-              <input id="desktopSearchInput" class="search-input" type="text" placeholder="Search street, park, cafe..." autocomplete="off" />
-              <div id="desktopSuggestList" class="suggest-list"></div>
+              <div style="min-width:0;flex:1;">
+                <div id="activeAnchorLabel" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chhatarpur Enclave</div>
+                <div id="activeAnchorArea" style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">South Delhi · Tap to search place</div>
+              </div>
             </div>
-            <button class="m-tile" style="width:36px;padding:0;color:var(--mode-accent);" onclick="locateUserGPS()" title="Lock onto Live GPS">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
-              </svg>
-            </button>
+            <span class="t-micro" style="color:var(--mode-accent);flex-shrink:0;">SEARCH</span>
           </div>
         </div>
 
@@ -3469,6 +3598,70 @@
     /* =========================================================================
        PLACE SEARCH, GPS & UI STATE ACTIONS
        ========================================================================= */
+    function updateActiveAnchorChip() {
+      const lbl = document.getElementById("activeAnchorLabel");
+      const area = document.getElementById("activeAnchorArea");
+      if (lbl) lbl.textContent = state.anchor.name;
+      if (area) area.textContent = `${state.anchor.area || "Walk Zone"} · Tap to search place`;
+    }
+
+    function renderSuggestListItems(list, items, headingText, onPick) {
+      if (!items || !items.length) {
+        list.classList.remove("has-items");
+        list.innerHTML = "";
+        return;
+      }
+      const hdr = headingText ? `<div class="suggest-section-hdr">${headingText}</div>` : "";
+      list.innerHTML = hdr + items.slice(0, 6).map((m, idx) => `
+        <div class="suggest-item" data-sidx="${idx}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+            <div style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${m.area}</div>
+          </div>
+          <span class="badge-tag" style="flex-shrink:0;">GO →</span>
+        </div>
+      `).join("");
+      list.classList.add("has-items");
+
+      list.querySelectorAll(".suggest-item").forEach(el => {
+        el.addEventListener("click", ev => {
+          ev.stopPropagation();
+          const picked = items[Number(el.getAttribute("data-sidx"))];
+          if (picked) onPick(picked);
+        });
+      });
+    }
+
+    window.openTopSearchPane = function(targetMode) {
+      closeMapplsPopover();
+      const useMobile = targetMode ? targetMode === "mobile" : window.innerWidth < 768;
+      const bar = document.getElementById(useMobile ? "mobileTopBar" : "desktopTopHeader");
+      const input = document.getElementById(useMobile ? "mobileSearchInput" : "desktopSearchInput");
+      const list = document.getElementById(useMobile ? "mobileSuggestList" : "desktopSuggestList");
+      if (!bar || !input || !list) return;
+
+      bar.classList.add("search-open");
+      input.value = "";
+      renderSuggestListItems(list, BUILTIN_PLACES.slice(0, 5), "POPULAR WALK ZONES", picked => {
+        closeTopSearchPanes();
+        selectNewAnchor(picked);
+      });
+      setTimeout(() => input.focus(), 30);
+    };
+
+    window.closeTopSearchPanes = function() {
+      ["mobileTopBar", "desktopTopHeader"].forEach(id => {
+        document.getElementById(id)?.classList.remove("search-open");
+      });
+      ["mobileSuggestList", "desktopSuggestList"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("has-items");
+          el.innerHTML = "";
+        }
+      });
+    };
+
     function setupSearchInput(inputId, listId) {
       const input = document.getElementById(inputId);
       const list = document.getElementById(listId);
@@ -3479,7 +3672,10 @@
         const q = input.value.trim();
         clearTimeout(timer);
         if (q.length < 2) {
-          list.style.display = "none";
+          renderSuggestListItems(list, BUILTIN_PLACES.slice(0, 5), "POPULAR WALK ZONES", picked => {
+            closeTopSearchPanes();
+            selectNewAnchor(picked);
+          });
           return;
         }
         timer = setTimeout(async () => {
@@ -3515,40 +3711,33 @@
             }
           } catch (_) {}
 
-          if (!matches.length) {
-            list.style.display = "none";
-            return;
-          }
-          list.innerHTML = matches.slice(0, 6).map((m, idx) => `
-            <div class="suggest-item" data-sidx="${idx}">
-              <div style="min-width:0;">
-                <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
-                <div style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.area}</div>
-              </div>
-              <span class="t-micro" style="color:var(--mode-accent);">GO</span>
-            </div>
-          `).join("");
-          list.style.display = "block";
-
-          list.querySelectorAll(".suggest-item").forEach(el => {
-            el.addEventListener("click", () => {
-              const picked = matches[Number(el.getAttribute("data-sidx"))];
-              list.style.display = "none";
-              input.value = picked.name;
-              selectNewAnchor(picked);
-            });
+          renderSuggestListItems(list, matches, `SEARCH RESULTS (${matches.length})`, picked => {
+            closeTopSearchPanes();
+            selectNewAnchor(picked);
           });
-        }, 240);
+        }, 220);
       });
 
-      document.addEventListener("click", e => {
-        if (!input.contains(e.target) && !list.contains(e.target)) {
-          list.style.display = "none";
-        }
+      input.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeTopSearchPanes();
       });
     }
 
+    document.addEventListener("click", e => {
+      const mBar = document.getElementById("mobileTopBar");
+      const dBar = document.getElementById("desktopTopHeader");
+      const placeBar = e.target.closest(".active-place-bar");
+      if (placeBar) return;
+      if (mBar && mBar.classList.contains("search-open") && !mBar.contains(e.target)) {
+        closeTopSearchPanes();
+      }
+      if (dBar && dBar.classList.contains("search-open") && !dBar.contains(e.target)) {
+        closeTopSearchPanes();
+      }
+    });
+
     async function selectNewAnchor(place) {
+      closeTopSearchPanes();
       stopRoutePlayback(true);
       state.directionsOpen = false;
       state.anchor = {
@@ -3558,6 +3747,7 @@
         lng: place.lng,
         streets: place.streets || [`${place.name} Avenue`, `${place.name} Park Road`, "Canopy Lane", "Market Greenway"]
       };
+      updateActiveAnchorChip();
       state.detours = state.detours.filter(d => haversineMeters([d.lat, d.lng], [place.lat, place.lng]) < 2200);
       generateLocalPois(state.anchor);
       fetchConditions(place.lat, place.lng);
@@ -4464,16 +4654,21 @@
 
     window.toggleMapplsPopover = function(ev) {
       if (ev) ev.stopPropagation();
+      closeTopSearchPanes();
       const pop = document.getElementById("mapplsApiPopover");
       if (!pop) return;
       const inp = document.getElementById("mapplsKeyTopInput");
       if (inp) inp.value = state.mapplsKey;
       if (window.innerWidth < 768) {
         pop.style.left = "8px";
-        pop.style.top = "54px";
+        pop.style.right = "8px";
+        pop.style.width = "auto";
+        pop.style.top = "56px";
       } else {
         pop.style.left = "12px";
-        pop.style.top = "52px";
+        pop.style.right = "auto";
+        pop.style.width = "368px";
+        pop.style.top = "56px";
       }
       pop.classList.toggle("open");
     };
@@ -4687,6 +4882,7 @@
       generateLocalPois(state.anchor);
       setupSearchInput("desktopSearchInput", "desktopSuggestList");
       setupSearchInput("mobileSearchInput", "mobileSuggestList");
+      updateActiveAnchorChip();
       setupMobileBottomSheetDrag();
       updateSavedCounters();
       syncResponsiveControls();
