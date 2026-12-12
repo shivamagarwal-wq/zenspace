@@ -24,6 +24,7 @@
       --mint: #16C79A;
       --orange: #F58220;
       --purple: #A855F7;
+      --red: #EF4444;
       --danger: #EF4444;
       --mode-accent: #16C79A;
       --mode-fg: #07120F;
@@ -43,6 +44,7 @@
       --mint: #0D9488;
       --orange: #EA580C;
       --purple: #7C3AED;
+      --red: #DC2626;
       --danger: #DC2626;
       --mode-accent: #0D9488;
       --mode-fg: #FFFFFF;
@@ -52,8 +54,7 @@
     [data-mode="workout"] { --mode-accent: var(--orange); --mode-fg: #0E0904; }
     [data-theme="light"][data-mode="workout"] { --mode-fg: #FFFFFF; }
     [data-mode="build"] { --mode-accent: var(--purple); --mode-fg: #FFFFFF; }
-    [data-mode="record"] { --mode-accent: var(--orange); --mode-fg: #0E0904; }
-    [data-theme="light"][data-mode="record"] { --mode-fg: #FFFFFF; }
+    [data-mode="record"] { --mode-accent: var(--red); --mode-fg: #FFFFFF; }
 
     * {
       box-sizing: border-box;
@@ -220,6 +221,7 @@
     .m-tile.accent-orange.active { background: var(--orange); border-color: var(--orange); color: #120902; }
     [data-theme="light"] .m-tile.accent-orange.active { color: #FFFFFF; }
     .m-tile.accent-purple.active { background: var(--purple); border-color: var(--purple); color: #FFFFFF; }
+    .m-tile.accent-red.active { background: var(--red); border-color: var(--red); color: #FFFFFF; }
 
     .m-surface {
       background: var(--bg-panel);
@@ -438,7 +440,7 @@
     }
     .route-compact-metrics {
       font-size: 13px;
-      font-weight: 400; /* Explicitly unbolded per user preference */
+      font-weight: 400; /* Unbolded metric text */
       color: var(--fg-primary);
       white-space: nowrap;
     }
@@ -457,6 +459,30 @@
       border: 1px solid var(--border-subtle);
       padding: 7px 9px;
       position: relative;
+    }
+
+    /* History Intuitive Cards */
+    .hist-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--mint);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .hist-card.selected {
+      border-color: var(--mint);
+      background: var(--bg-tile);
+    }
+    .hist-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      padding: 8px;
     }
 
     /* Directions Step Row */
@@ -630,23 +656,34 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 36;
-      width: min(540px, calc(100% - 24px));
+      width: min(560px, calc(100% - 24px));
       background: var(--bg-panel);
       border: 1px solid var(--mint);
       box-shadow: var(--shadow-hud);
-      padding: 9px 12px;
+      padding: 10px 12px;
       display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     #demoBar.open { display: flex; }
+    .demo-timer-track {
+      width: 100%;
+      height: 3px;
+      background: var(--bg-tile);
+    }
+    .demo-timer-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--mint);
+      transition: width 0.25s linear;
+    }
 
     #demoRingCard {
       position: absolute;
-      top: 96px;
+      top: 108px;
       left: 16px;
       z-index: 34;
-      width: 280px;
+      width: 288px;
       background: var(--bg-panel); /* Strictly solid opaque */
       border: 1px solid var(--mint);
       box-shadow: var(--shadow-hud);
@@ -659,14 +696,14 @@
 
     #demoGlassesHud {
       position: absolute;
-      top: 96px;
+      top: 108px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 31;
-      width: min(390px, calc(100% - 32px));
-      background: rgba(11, 18, 26, 0.86);
+      width: min(400px, calc(100% - 32px));
+      background: rgba(11, 18, 26, 0.90);
       border: 1px solid #16C79A;
-      box-shadow: 0 0 24px rgba(22, 199, 154, 0.22);
+      box-shadow: 0 0 24px rgba(22, 199, 154, 0.24);
       color: #E6FFF7;
       padding: 12px 14px;
       display: none;
@@ -748,8 +785,8 @@
 
       #panSearchBtn { top: 58px; }
       #demoBar { top: 56px; width: calc(100% - 16px); }
-      #demoRingCard { top: 138px; left: 8px; width: calc(100% - 16px); }
-      #demoGlassesHud { top: 138px; width: calc(100% - 20px); }
+      #demoRingCard { top: 146px; left: 8px; width: calc(100% - 16px); }
+      #demoGlassesHud { top: 146px; width: calc(100% - 20px); }
 
       #sidebar {
         position: fixed;
@@ -859,15 +896,11 @@
       <symbol id="zp-shoe-logo" viewBox="0 0 64 64">
         <rect width="64" height="64" fill="#0F1722" />
         <rect x="1.5" y="1.5" width="61" height="61" fill="none" stroke="currentColor" stroke-width="2.5" />
-        <!-- Smooth Classic Athletic Running Shoe Upper -->
         <path d="M10 42 C10 34.5 13.8 27.8 19.5 22.2 C22.4 19.4 25.8 20.2 27.8 23.8 C29.8 27.1 34.4 29.2 41.2 31 C49.2 33 55 35.8 55 42 L55 45 L10 45 Z" fill="currentColor" />
-        <!-- Padded Collar Cutout & Eyestay Laces -->
         <path d="M17.5 24.5 C20.2 27.2 24.2 27.4 26.8 24.2" fill="#0F1722" />
         <path d="M29.5 26.5 L32 24.5 M33.5 28.2 L36 26.2 M37.5 29.6 L39.8 27.8" stroke="#0F1722" stroke-width="1.8" stroke-linecap="round" />
-        <!-- Cushioned Rocker Midsole + Blaze Orange Heel Cushion Stripe -->
         <path d="M9 45 L56 45 C56 48.8 53.2 50 48.2 50 L13 50 C10.2 50 9 48.2 9 45 Z" fill="#F8FAFC" />
         <path d="M12 47.5 L33 47.5" stroke="#F58220" stroke-width="2.4" stroke-linecap="round" />
-        <!-- Classic Sportswear Rounded Italic ZP Monogram -->
         <text x="18.5" y="41" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-style="italic" font-size="11.5" letter-spacing="-0.4" fill="#0B111A">ZP</text>
       </symbol>
     </defs>
@@ -935,14 +968,14 @@
       </div>
 
       <!-- Desktop Lowercase Metro Pivots -->
-      <nav class="pivot-bar">
+      <nav class="pivot-bar" id="desktopPivotBar">
         <div class="pivot-links">
-          <button class="pivot-btn t-pivot active" data-pivot="routes" onclick="switchPivot('routes')">routes</button>
-          <button class="pivot-btn t-pivot" data-pivot="record" onclick="switchPivot('record')">record</button>
-          <button class="pivot-btn t-pivot" data-pivot="history" onclick="switchPivot('history')">history</button>
-          <button class="pivot-btn t-pivot" data-pivot="settings" onclick="switchPivot('settings')">settings</button>
+          <button type="button" class="pivot-btn t-pivot active" data-pivot="routes" onclick="switchPivot('routes')">routes</button>
+          <button type="button" class="pivot-btn t-pivot" data-pivot="record" onclick="switchPivot('record')">record</button>
+          <button type="button" class="pivot-btn t-pivot" data-pivot="history" onclick="switchPivot('history')">history</button>
+          <button type="button" class="pivot-btn t-pivot" data-pivot="settings" onclick="switchPivot('settings')">settings</button>
         </div>
-        <button id="savedPivotBtn" class="m-tile" style="height:30px;padding:0 8px;font-size:12px;" onclick="switchPivot('saved')" title="Saved Routes">
+        <button type="button" id="savedPivotBtn" class="m-tile" style="height:30px;padding:0 8px;font-size:12px;" onclick="switchPivot('saved')" title="Saved Routes">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           <span id="savedCountBadge">2</span>
         </button>
@@ -1023,18 +1056,19 @@
       <!-- GUIDED DEMO CONTROLLER (Visible strictly during ▶ DEMO) -->
       <div id="demoBar">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span id="demoStepBadge" class="badge-tag" style="background:var(--mint);color:#04120D;border-color:var(--mint);">SCENE 1 / 4</span>
-            <span id="demoSceneTitle" class="t-title">Arzen Ring Sync &amp; Route Selection</span>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span id="demoStepBadge" class="badge-tag" style="background:var(--mint);color:#04120D;border-color:var(--mint);flex-shrink:0;">SCENE 1 / 4</span>
+            <span id="demoSceneTitle" class="t-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Arzen Ring Sync &amp; Route Selection</span>
           </div>
-          <div style="display:flex;gap:4px;">
-            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="demoPrevScene()">◀</button>
-            <button id="demoPauseBtn" class="m-tile" style="height:28px;padding:0 9px;font-size:11px;" onclick="toggleDemoPause()">PAUSE</button>
-            <button class="m-tile" style="height:28px;padding:0 9px;font-size:11px;" onclick="demoNextScene()">NEXT →</button>
-            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="stopGuidedDemo()">✕</button>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="demoPrevScene()" title="Previous Scene">◀</button>
+            <button id="demoPauseBtn" class="m-tile" style="height:28px;padding:0 10px;font-size:11px;" onclick="toggleDemoPause()">PAUSE</button>
+            <button class="m-tile active" style="height:28px;padding:0 10px;font-size:11px;" onclick="demoNextScene()">NEXT →</button>
+            <button class="m-tile" style="height:28px;padding:0 8px;font-size:11px;" onclick="stopGuidedDemo()" title="Exit Demo">✕</button>
           </div>
         </div>
-        <div id="demoCaption" style="font-size:12px;color:var(--fg-secondary);">Syncing Arzen Ring sleep &amp; HRV biometrics into L2 Easy readiness...</div>
+        <div id="demoCaption" style="font-size:13px;color:var(--fg-primary);">Syncing Arzen Ring sleep &amp; HRV biometrics into L2 Easy readiness...</div>
+        <div class="demo-timer-track"><div id="demoTimerFill" class="demo-timer-fill"></div></div>
       </div>
 
       <!-- DEMO-ONLY SOLID ARZEN RING SYNC CARD -->
@@ -1138,24 +1172,24 @@
 
   <!-- Mobile Fixed Bottom Metro Pivot Bar (< 768px) -->
   <nav id="mobileBottomNav">
-    <button class="m-nav-btn active" data-m-pivot="routes" onclick="switchPivot('routes', true)">
+    <button type="button" class="m-nav-btn active" data-m-pivot="routes" onclick="switchPivot('routes', true)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <span>routes</span>
     </button>
-    <button class="m-nav-btn" data-m-pivot="record" onclick="switchPivot('record', true)">
+    <button type="button" class="m-nav-btn" data-m-pivot="record" onclick="switchPivot('record', true)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
       <span>record</span>
     </button>
-    <button class="m-nav-btn" data-m-pivot="saved" onclick="switchPivot('saved', true)">
+    <button type="button" class="m-nav-btn" data-m-pivot="saved" onclick="switchPivot('saved', true)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
       <span id="mobSavedLabel">saved (2)</span>
     </button>
-    <button class="m-nav-btn" data-m-pivot="history" onclick="switchPivot('history', true)">
+    <button type="button" class="m-nav-btn" data-m-pivot="history" onclick="switchPivot('history', true)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
       <span>history</span>
     </button>
-    <button class="m-nav-btn" data-m-pivot="settings" onclick="switchPivot('settings', true)">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <button type="button" class="m-nav-btn" data-m-pivot="settings" onclick="switchPivot('settings', true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>settings</span>
     </button>
   </nav>
@@ -1207,6 +1241,7 @@
       activeDirStepIdx: 0,
       mapView: "neo",         // 'neo' | 'sat' | '3d'
       mobileSnap: "half",     // 'peek' | 'half' | 'full'
+      historyFilter: "all",   // 'all' | 'explore' | 'workout' | 'record'
       mapplsKey: MAPPLS_DEFAULT_KEY,
 
       anchor: {
@@ -1318,7 +1353,8 @@
         active: false,
         paused: false,
         scene: 0,
-        timers: []
+        timers: [],
+        progressRaf: null
       }
     };
 
@@ -1387,6 +1423,7 @@
 
     function bearingDeg(a, b) {
       if (!a || !b) return 0;
+      if (Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9) return 0;
       const toRad = d => (d * Math.PI) / 180;
       const toDeg = r => (r * 180) / Math.PI;
       const dLng = toRad(b[1] - a[1]);
@@ -1415,10 +1452,11 @@
       return out;
     }
 
-    function modeAccentHex() {
+    function modeAccentHex(overrideMode) {
       const isLight = state.theme === "light";
-      const effMode = state.pivot === "record" ? "record" : state.mode;
-      if (effMode === "workout" || effMode === "record") return isLight ? "#EA580C" : "#F58220";
+      const effMode = overrideMode || (state.pivot === "record" ? "record" : state.mode);
+      if (effMode === "record") return isLight ? "#DC2626" : "#EF4444";
+      if (effMode === "workout") return isLight ? "#EA580C" : "#F58220";
       if (effMode === "build") return isLight ? "#7C3AED" : "#A855F7";
       return isLight ? "#0D9488" : "#16C79A";
     }
@@ -1596,7 +1634,14 @@
         attributionControl: false
       });
 
-      map3d.on("rotate", updateCompassNeedle);
+      map3d.on("rotate", () => {
+        updateCompassNeedle();
+        // Keep 3D walker arrow aligned with true geographic bearing as 3D camera rotates
+        if (walkerMarker3d && walkerEl3d && state.play.active) {
+          const relBrg = (state.play.bearing - map3d.getBearing() + 360) % 360;
+          walkerEl3d.innerHTML = walkerArrowHtml(relBrg, modeAccentHex());
+        }
+      });
       map3d.on("click", e => handleMapClick(e.lngLat.lat, e.lngLat.lng));
 
       map3d.on("load", () => {
@@ -1954,14 +1999,12 @@
     }
 
     function buildCleanGeometricFallback(center, targetKm, variantIdx, isLoop) {
-      // Winding factor ensures geometric fallback matches exact requested targetKm
       const coords = [];
       const latPerKm = 1 / 110.574;
       const lngPerKm = 1 / (111.320 * Math.cos((center[0] * Math.PI) / 180));
       const rot = (variantIdx * 52 + (state.mood === "social" ? 25 : 0)) * (Math.PI / 180);
 
       if (isLoop) {
-        // Rectangular street-grid block loop with perimeter == targetKm
         const aspect = variantIdx === 1 ? 1.45 : 1.18;
         const h = targetKm / (2 * (1 + aspect));
         const w = h * aspect;
@@ -2014,7 +2057,6 @@
         return out;
       }
 
-      // Synthesize crisp street maneuvers aligned with actual route vertices
       const n = coords.length;
       const picks = [0, Math.floor(n * 0.24), Math.floor(n * 0.5), Math.floor(n * 0.76), n - 1];
       const types = ["straight", "right", "right", "left", "finish"];
@@ -2088,7 +2130,6 @@
         ? [[15, 95, 185], [120, 205, 295], [235, 320, 45]]
         : [[35, 50], [145, 160], [265, 280]];
 
-      // Delhi road-winding compensation factor (~1.42x street network winding)
       const windingFactor = state.isLoop ? 4.35 : 1.52;
       const baseRadiusKm = state.targetKm / windingFactor;
 
@@ -2101,7 +2142,6 @@
 
           let routed = await fetchRoadRoute(wps);
 
-          // 2-Pass KM Calibration so 2 KM reliably produces ~2.0 KM instead of overshooting
           if (routed && Math.abs(routed.km - state.targetKm) / state.targetKm > 0.16 && state.detours.length === 0) {
             const ratio = Math.max(0.42, Math.min(2.2, state.targetKm / Math.max(0.25, routed.km)));
             const scaledWps = makeWaypointRing(center, baseRadiusKm * ratio, angleSets[idx], state.isLoop);
@@ -2113,7 +2153,6 @@
             routed = buildCleanGeometricFallback(center, state.targetKm, idx, state.isLoop);
           }
 
-          // Trim one-way or clamp display precision cleanly
           const actualKm = Number(routed.km.toFixed(2));
           const elev = generateElevationProfile(actualKm, state.readiness, idx);
           const sA = streets[idx % streets.length];
@@ -2145,7 +2184,6 @@
       state.routes = builtRoutes;
       if (state.selectedRouteIdx >= state.routes.length) state.selectedRouteIdx = 0;
 
-      // Seed saved/history fallback coordinates if empty
       if (state.savedRoutes[0] && state.savedRoutes[0].coords.length === 0 && builtRoutes[0]) {
         state.savedRoutes[0].coords = builtRoutes[0].coords;
       }
@@ -2186,8 +2224,9 @@
 
       const accent = modeAccentHex();
 
-      // 1. RECORD MODE: Strictly show live rotating arrow + Blaze Orange breadcrumb path
+      // 1. RECORD MODE: Strictly show live rotating Red arrow + Crimson Red breadcrumb path
       if (state.pivot === "record") {
+        const recRed = modeAccentHex("record");
         if (map3dReady && map3d && map3d.getSource("zp-route-src")) {
           const lineCoords = state.record.coords.map(c => [c[1], c[0]]);
           map3d.getSource("zp-route-src").setData(
@@ -2195,19 +2234,19 @@
               ? { type: "Feature", geometry: { type: "LineString", coordinates: lineCoords } }
               : { type: "FeatureCollection", features: [] }
           );
-          if (map3d.getLayer("zp-route-line")) map3d.setPaintProperty("zp-route-line", "line-color", "#F58220");
+          if (map3d.getLayer("zp-route-line")) map3d.setPaintProperty("zp-route-line", "line-color", recRed);
         }
 
         if (state.record.coords.length > 1) {
           L.polyline(state.record.coords, { color: "#080D14", weight: 8, opacity: 0.85 }).addTo(recordGroup2d);
-          L.polyline(state.record.coords, { color: "#F58220", weight: 5, opacity: 0.98 }).addTo(recordGroup2d);
-          addDirectionalChevrons2D(state.record.coords, "#F58220", recordGroup2d);
+          L.polyline(state.record.coords, { color: recRed, weight: 5, opacity: 0.98 }).addTo(recordGroup2d);
+          addDirectionalChevrons2D(state.record.coords, recRed, recordGroup2d);
         }
 
         state.record.notes.forEach(n => {
           const icon = L.divIcon({
             className: "zp-clear-marker",
-            html: `<div style="background:#F58220;color:#0B1017;padding:2px 6px;font-size:10px;font-weight:700;border:1px solid #FFF;white-space:nowrap;">📌 ${n.text}</div>`,
+            html: `<div style="background:${recRed};color:#FFFFFF;padding:2px 6px;font-size:10px;font-weight:700;border:1px solid #FFF;white-space:nowrap;">📌 ${n.text}</div>`,
             iconSize: [90, 22],
             iconAnchor: [45, 24]
           });
@@ -2217,7 +2256,7 @@
         const pos = state.record.coords.length
           ? state.record.coords[state.record.coords.length - 1]
           : [state.anchor.lat, state.anchor.lng];
-        placeWalkerArrow(pos, state.record.bearing, "#F58220");
+        placeWalkerArrow(pos, state.record.bearing, recRed);
         return;
       }
 
@@ -2229,7 +2268,6 @@
         L.polyline(coords, { color: accent, weight: 5, opacity: 0.98 }).addTo(routeGroup2d);
         addDirectionalChevrons2D(coords, accent, routeGroup2d);
 
-        // Start & End Flags
         const startPt = coords[0];
         const endPt = offsetEndFlagCoord(startPt, coords[coords.length - 1]);
         L.marker(startPt, {
@@ -2239,12 +2277,10 @@
           icon: L.divIcon({ className: "zp-clear-marker", html: flagSvgHtml(false), iconSize: [28, 32], iconAnchor: [5, 30] })
         }).addTo(routeGroup2d);
 
-        // Workout 1K Split Markers
         if (state.mode === "workout" && state.pivot === "routes") {
           addKilometerSplitBadges2D(coords);
         }
 
-        // Sync 3D Route Ribbon + 3D Flags
         if (map3dReady && map3d && map3d.getSource("zp-route-src")) {
           map3d.getSource("zp-route-src").setData({
             type: "Feature",
@@ -2267,9 +2303,8 @@
           });
         }
 
-        // Position Walker Arrow (if not actively mid-playback)
         if (!state.play.active && !state.directionsOpen) {
-          const b0 = bearingDeg(coords[0], coords[Math.min(3, coords.length - 1)]);
+          const b0 = bearingDeg(coords[0], coords[Math.min(2, coords.length - 1)]);
           placeWalkerArrow(coords[0], b0, accent);
         }
 
@@ -2298,7 +2333,7 @@
         });
       }
 
-      // 4. POI PINS (Cafes, Parks, Sights, Hazards)
+      // 4. POI PINS
       state.pois.forEach(p => {
         if (!state.poiVisibility[p.kind]) return;
         const color = p.kind === "cafes" ? "#F58220" : p.kind === "parks" ? "#16C79A" : p.kind === "sights" ? "#38BDF8" : "#EF4444";
@@ -2361,31 +2396,35 @@
 
     function placeWalkerArrow(coord, bearing, color) {
       if (!coord || !map2d) return;
-      const html = walkerArrowHtml(bearing, color || modeAccentHex());
+      const col = color || modeAccentHex();
+      const html2d = walkerArrowHtml(bearing, col);
 
       if (!walkerMarker2d) {
         walkerMarker2d = L.marker(coord, {
           zIndexOffset: 900,
           interactive: false,
-          icon: L.divIcon({ className: "zp-clear-marker", html, iconSize: [36, 36], iconAnchor: [18, 18] })
+          icon: L.divIcon({ className: "zp-clear-marker", html: html2d, iconSize: [36, 36], iconAnchor: [18, 18] })
         }).addTo(map2d);
       } else {
         walkerMarker2d.setLatLng(coord);
         const el = walkerMarker2d.getElement();
-        if (el) el.innerHTML = html;
+        if (el) el.innerHTML = html2d;
       }
 
       if (map3d && map3dReady) {
+        // Compensate for 3D camera bearing so the arrow always points dead-forward along the street
+        const relBearing3d = (bearing - map3d.getBearing() + 360) % 360;
+        const html3d = walkerArrowHtml(relBearing3d, col);
         if (!walkerMarker3d) {
           walkerEl3d = document.createElement("div");
           walkerEl3d.className = "zp-clear-marker";
-          walkerEl3d.innerHTML = html;
+          walkerEl3d.innerHTML = html3d;
           walkerMarker3d = new maplibregl.Marker({ element: walkerEl3d, anchor: "center" })
             .setLngLat([coord[1], coord[0]])
             .addTo(map3d);
         } else {
           walkerMarker3d.setLngLat([coord[1], coord[0]]);
-          if (walkerEl3d) walkerEl3d.innerHTML = html;
+          if (walkerEl3d) walkerEl3d.innerHTML = html3d;
         }
       }
     }
@@ -2450,26 +2489,38 @@
     };
 
     /* =========================================================================
-       60FPS ARC-LENGTH INTERPOLATED PLAY ROUTE + CENTERED BOTTOM POPUP
+       60FPS ARC-LENGTH INTERPOLATED PLAY ROUTE + TRUE TANGENT FORWARD ARROW
        ========================================================================= */
     function buildArcLengthTable(coords) {
+      // Deduplicate consecutive identical points so segment tangent bearing is always well-defined
+      const clean = [coords[0]];
+      for (let i = 1; i < coords.length; i++) {
+        if (haversineMeters(clean[clean.length - 1], coords[i]) >= 0.8) {
+          clean.push(coords[i]);
+        }
+      }
+      if (clean.length < 2 && coords.length >= 2) clean.push(coords[coords.length - 1]);
+
       const cum = [0];
       let total = 0;
-      for (let i = 1; i < coords.length; i++) {
-        total += haversineMeters(coords[i - 1], coords[i]);
+      for (let i = 1; i < clean.length; i++) {
+        total += haversineMeters(clean[i - 1], clean[i]);
         cum.push(total);
       }
-      return { coords, cum, total };
+      return { coords: clean, cum, total };
     }
 
     function sampleArcLength(table, distM) {
       const { coords, cum, total } = table;
+      if (coords.length < 2) {
+        return { coord: coords[0], bearing: 0 };
+      }
       if (distM <= 0) {
-        return { coord: coords[0], bearing: bearingDeg(coords[0], coords[Math.min(1, coords.length - 1)]) };
+        return { coord: coords[0], bearing: bearingDeg(coords[0], coords[1]) };
       }
       if (distM >= total) {
         const n = coords.length;
-        return { coord: coords[n - 1], bearing: bearingDeg(coords[Math.max(0, n - 2)], coords[n - 1]) };
+        return { coord: coords[n - 1], bearing: bearingDeg(coords[n - 2], coords[n - 1]) };
       }
       let lo = 0, hi = cum.length - 1;
       while (lo < hi - 1) {
@@ -2481,11 +2532,14 @@
       const a = coords[lo], b = coords[hi];
       const lat = a[0] + (b[0] - a[0]) * t;
       const lng = a[1] + (b[1] - a[1]) * t;
-      // Look slightly ahead for silky corner rotation
-      const lookM = Math.min(total, distM + 18);
-      let lIdx = hi;
-      while (lIdx < cum.length - 1 && cum[lIdx] < lookM) lIdx++;
-      const brg = bearingDeg([lat, lng], coords[lIdx]);
+
+      // Exact tangent bearing along current segment, smoothly anticipating next turn in the last 30% of segment
+      const currBrg = bearingDeg(a, b);
+      let brg = currBrg;
+      if (hi + 1 < coords.length && t > 0.7) {
+        const nextBrg = bearingDeg(b, coords[hi + 1]);
+        brg = lerpAngleDeg(currBrg, nextBrg, (t - 0.7) / 0.3);
+      }
       return { coord: [lat, lng], bearing: brg };
     }
 
@@ -2504,7 +2558,7 @@
       state.play.totalM = table.total;
       state.play.arcTable = table;
       state.play.lastTs = 0;
-      state.play.bearing = bearingDeg(rt.coords[0], rt.coords[1]);
+      state.play.bearing = bearingDeg(table.coords[0], table.coords[1]);
       state.play.onCompleteCb = opts.onComplete || null;
 
       document.getElementById("playRouteHud").classList.add("open");
@@ -2526,14 +2580,13 @@
         }
 
         const sample = sampleArcLength(state.play.arcTable, state.play.progressM);
-        state.play.bearing = lerpAngleDeg(state.play.bearing, sample.bearing, 0.18);
+        state.play.bearing = lerpAngleDeg(state.play.bearing, sample.bearing, 0.28);
         placeWalkerArrow(sample.coord, state.play.bearing, accent);
 
-        // Smooth camera follow in 3D or 2D
         if (state.mapView === "3d" && map3d && map3dReady) {
           map3d.jumpTo({
             center: [sample.coord[1], sample.coord[0]],
-            bearing: lerpAngleDeg(map3d.getBearing(), state.play.bearing, 0.06),
+            bearing: lerpAngleDeg(map3d.getBearing(), state.play.bearing, 0.08),
             pitch: 62,
             zoom: Math.max(16.1, map3d.getZoom())
           });
@@ -2570,7 +2623,6 @@
       document.getElementById("playHudSubText").textContent =
         `${(doneM / 1000).toFixed(2)} / ${(totalM / 1000).toFixed(2)} km · ${pace.label} (${pace.minPerKm.toFixed(1)} min/km)`;
 
-      // Sync Demo Smartglasses AR HUD if active
       if (state.demo.active && document.getElementById("demoGlassesHud").classList.contains("open")) {
         document.getElementById("arTurnArrow").innerHTML = turnIconSvg(st.type, 24);
         document.getElementById("arTurnText").textContent = st.instruction;
@@ -2647,7 +2699,6 @@
       const step = rt.steps[stepIdx];
       const pt = step.coord || rt.coords[0];
 
-      // Find closest vertex on route polyline to compute outgoing street bearing
       let bestIdx = 0;
       let bestDist = Infinity;
       rt.coords.forEach((c, i) => {
@@ -2668,7 +2719,6 @@
       }
       setTimeout(() => { suppressPanPrompt = false; }, 450);
 
-      // Update mobile pinned banner
       if (window.innerWidth < 768 && state.directionsOpen) {
         const banner = document.getElementById("mobileNextTurnBanner");
         banner.classList.add("open");
@@ -2789,7 +2839,7 @@
     }
 
     /* =========================================================================
-       LIVE FREEFORM RECORD MODE (CLEAN MAP, LIVE GPS + HUMAN WALK SIMULATION)
+       LIVE FREEFORM RECORD MODE (CRIMSON RED ACCENT, CLEAN MAP, HUMAN TRACE)
        ========================================================================= */
     function enterRecordModeSetup() {
       stopRoutePlayback(true);
@@ -2876,7 +2926,7 @@
     }
 
     /* Smooth Human-Paced Street Walk Simulator for Indoor Testing & Scene 4 Demo */
-    async function runHumanRecordWalk(durationMs = 7500, onDone = null) {
+    async function runHumanRecordWalk(durationMs = 11000, onDone = null) {
       if (state.record.demoRafId) cancelAnimationFrame(state.record.demoRafId);
       if (!state.record.active) startFreeformRecord();
       state.record.paused = false;
@@ -2887,8 +2937,9 @@
       if (!pathObj) pathObj = buildCleanGeometricFallback(start, 1.25, 0, true);
 
       const table = buildArcLengthTable(pathObj.coords);
-      state.record.coords = [pathObj.coords[0]];
-      state.record.bearing = bearingDeg(pathObj.coords[0], pathObj.coords[1]);
+      state.record.coords = [table.coords[0]];
+      state.record.bearing = bearingDeg(table.coords[0], table.coords[1]);
+      const recRed = modeAccentHex("record");
 
       let startTs = 0;
       let lastCrumbM = 0;
@@ -2898,11 +2949,10 @@
         if (!startTs) startTs = ts;
         const elapsed = ts - startTs;
         const frac = Math.min(1, elapsed / durationMs);
-        // Subtle natural human stride cadence modulation
         const strideEase = frac * table.total;
         const sample = sampleArcLength(table, strideEase);
 
-        state.record.bearing = lerpAngleDeg(state.record.bearing, sample.bearing, 0.16);
+        state.record.bearing = lerpAngleDeg(state.record.bearing, sample.bearing, 0.24);
         state.record.elapsedSec = Math.max(state.record.elapsedSec, Math.round((strideEase / 1000) * 12.2 * 60));
 
         if (strideEase - lastCrumbM >= 14 || frac >= 1) {
@@ -2911,11 +2961,11 @@
           syncMapOverlays();
           updateRecordLiveDom();
         } else {
-          placeWalkerArrow(sample.coord, state.record.bearing, "#F58220");
+          placeWalkerArrow(sample.coord, state.record.bearing, recRed);
         }
 
         if (state.mapView === "3d" && map3d && map3dReady) {
-          map3d.jumpTo({ center: [sample.coord[1], sample.coord[0]], bearing: lerpAngleDeg(map3d.getBearing(), state.record.bearing, 0.05) });
+          map3d.jumpTo({ center: [sample.coord[1], sample.coord[0]], bearing: lerpAngleDeg(map3d.getBearing(), state.record.bearing, 0.06) });
         } else if (map2d) {
           map2d.panTo(sample.coord, { animate: false });
         }
@@ -2941,7 +2991,6 @@
       state.record.watchId = null;
 
       let finalCoords = state.record.coords.slice();
-      // Road-snap via Mappls /v1/snap if available
       if (finalCoords.length >= 2) {
         try {
           await fetch(`${MAPPLS_BASE}/v1/snap?key=${encodeURIComponent(state.mapplsKey)}`, {
@@ -3008,22 +3057,52 @@
     }
 
     /* =========================================================================
-       4-SCENE GUIDED DEMO (EXCLUSIVE ARZEN RING & SMARTGLASSES AR SHOWCASE)
+       4-SCENE GUIDED DEMO (COMFORTABLE READING PACE + PROGRESS BAR)
        ========================================================================= */
     function clearDemoTimers() {
       state.demo.timers.forEach(id => clearTimeout(id));
       state.demo.timers = [];
+      if (state.demo.progressRaf) cancelAnimationFrame(state.demo.progressRaf);
+      state.demo.progressRaf = null;
+    }
+
+    function startSceneProgressBar(totalMs) {
+      if (state.demo.progressRaf) cancelAnimationFrame(state.demo.progressRaf);
+      const fill = document.getElementById("demoTimerFill");
+      if (!fill) return;
+      let elapsed = 0;
+      let lastTs = 0;
+      const tick = ts => {
+        if (!state.demo.active) return;
+        if (!lastTs) lastTs = ts;
+        const dt = ts - lastTs;
+        lastTs = ts;
+        if (!state.demo.paused) elapsed += dt;
+        const pct = Math.min(100, (elapsed / totalMs) * 100);
+        fill.style.width = `${pct.toFixed(1)}%`;
+        if (pct < 100) state.demo.progressRaf = requestAnimationFrame(tick);
+      };
+      fill.style.width = "0%";
+      state.demo.progressRaf = requestAnimationFrame(tick);
     }
 
     function demoSchedule(ms, fn) {
-      const id = setTimeout(() => {
+      let remaining = ms;
+      let lastTick = Date.now();
+      const poll = () => {
         if (!state.demo.active) return;
-        if (state.demo.paused) {
-          demoSchedule(400, fn);
-          return;
+        const now = Date.now();
+        const dt = now - lastTick;
+        lastTick = now;
+        if (!state.demo.paused) remaining -= dt;
+        if (remaining <= 0) {
+          fn();
+        } else {
+          const id = setTimeout(poll, Math.min(250, Math.max(50, remaining)));
+          state.demo.timers.push(id);
         }
-        fn();
-      }, ms);
+      };
+      const id = setTimeout(poll, Math.min(250, ms));
       state.demo.timers.push(id);
     }
 
@@ -3085,10 +3164,11 @@
       const cap = document.getElementById("demoCaption");
       badge.textContent = `SCENE ${num} / 4`;
 
-      // SCENE 1: Arzen Ring Sync -> Browse Route 2 -> Route 3 -> Select Route 1
+      // SCENE 1 (~15.5s): Arzen Ring Sync -> Browse Route 2 -> Route 3 -> Select Route 1
       if (num === 1) {
+        startSceneProgressBar(15500);
         title.textContent = "Arzen Ring Sync & Route Browsing";
-        cap.textContent = "Arzen Ring syncs 7h 42m sleep & 68 ms HRV → L2 Easy readiness. Browsing 2 km loops...";
+        cap.textContent = "Step 1: Arzen Ring syncs 7h 42m sleep & 68 ms HRV into L2 Easy readiness...";
         switchPivot("routes");
         setMapView("neo");
         state.mode = "explore";
@@ -3098,35 +3178,36 @@
         await generateRoutesForCurrentState();
         document.getElementById("demoRingCard").classList.add("open");
 
-        demoSchedule(2100, () => {
-          cap.textContent = "Comparing Option 2 on the map...";
+        demoSchedule(4200, () => {
+          cap.textContent = "Step 2: Browsing calibrated 2.0 km routes — inspecting Option 2 on the map...";
           selectRouteIndex(1);
         });
-        demoSchedule(4000, () => {
-          cap.textContent = "Checking Option 3...";
+        demoSchedule(8200, () => {
+          cap.textContent = "Step 3: Comparing Option 3 (Pocket Grove Trail) & elevation profile...";
           selectRouteIndex(2);
         });
-        demoSchedule(5800, () => {
-          cap.textContent = "Selected Option 1 — ready to start 3D Smartglasses walk.";
+        demoSchedule(12000, () => {
+          cap.textContent = "Step 4: Selecting Option 1 — ready to launch 3D Smartglasses walk...";
           selectRouteIndex(0);
         });
-        demoSchedule(7600, () => runDemoScene(2));
+        demoSchedule(15500, () => runDemoScene(2));
       }
 
-      // SCENE 2: Press Start -> 3D Flyover + Smartglasses AR HUD -> Finish into History
+      // SCENE 2 (~21.5s): Press Start -> 3D Flyover + Smartglasses AR HUD -> Finish into History
       else if (num === 2) {
+        startSceneProgressBar(21500);
         title.textContent = "3D Flyover + Smartglasses AR → History";
-        cap.textContent = "Starting walk in 3D View with Smartglasses AR turn prompts & live Ring BPM...";
+        cap.textContent = "Pressing Start: Switching to 3D View with Smartglasses AR turn prompts & live Ring BPM...";
         switchPivot("routes");
         if (!state.routes.length) await generateRoutesForCurrentState();
         setMapView("3d");
         document.getElementById("demoGlassesHud").classList.add("open");
         if (window.innerWidth < 768) setMobileSnap("peek");
 
-        demoSchedule(900, () => {
+        demoSchedule(1800, () => {
           startRoutePlayback({
             speed: 1,
-            demoDurationMs: 7800,
+            demoDurationMs: 13500,
             onComplete: () => {
               if (!state.demo.active) return;
               document.getElementById("demoGlassesHud").classList.remove("open");
@@ -3140,17 +3221,18 @@
               });
               if (window.innerWidth < 768) setMobileSnap("half");
               switchPivot("history");
-              cap.textContent = "Walk completed and logged to History with Arzen Ring heart-rate & cadence.";
-              demoSchedule(3200, () => runDemoScene(3));
+              cap.textContent = "Route completed! Walk & Arzen Ring vitals are automatically logged into History.";
+              demoSchedule(6000, () => runDemoScene(3));
             }
           });
         });
       }
 
-      // SCENE 3: Purple Build Mode -> Select 3 Points -> Reorder -> Press Start
+      // SCENE 3 (~22.5s): Purple Build Mode -> Select 3 Points -> Reorder -> Press Start
       else if (num === 3) {
+        startSceneProgressBar(22500);
         title.textContent = "Build Mode · 3 Waypoints, Reorder & Start";
-        cap.textContent = "Switching to Purple Build Mode and dropping 3 local spots...";
+        cap.textContent = "Opening Purple Build Mode to craft a custom multi-stop route...";
         setMapView("neo");
         switchPivot("routes");
         setMode("build");
@@ -3160,27 +3242,27 @@
         syncMapOverlays();
 
         const spots = state.pois.filter(p => p.kind !== "hazards").slice(0, 3);
-        demoSchedule(1100, () => {
+        demoSchedule(2200, () => {
           if (spots[0]) addSpotToBuild(spots[0].id);
-          cap.textContent = `Added Point 1: ${spots[0]?.name || "Start"}`;
+          cap.textContent = `Selected Point 1 (Start): ${spots[0]?.name || "Start"}`;
         });
-        demoSchedule(2300, () => {
+        demoSchedule(4600, () => {
           if (spots[1]) addSpotToBuild(spots[1].id);
-          cap.textContent = `Added Point 2: ${spots[1]?.name || "Stop 2"}`;
+          cap.textContent = `Selected Point 2: ${spots[1]?.name || "Stop 2"}`;
         });
-        demoSchedule(3500, () => {
+        demoSchedule(7000, () => {
           if (spots[2]) addSpotToBuild(spots[2].id);
-          cap.textContent = `Added Point 3: ${spots[2]?.name || "Stop 3"}`;
+          cap.textContent = `Selected Point 3: ${spots[2]?.name || "Stop 3"}`;
         });
-        demoSchedule(5000, () => {
-          cap.textContent = "Reordering Stop 3 ahead of Stop 2 and re-snapping custom route...";
+        demoSchedule(9600, () => {
+          cap.textContent = "Reordering Stop 3 ahead of Stop 2 — watch the purple route re-snap...";
           moveBuildPoint(2, -1);
         });
-        demoSchedule(6800, () => {
-          cap.textContent = "Starting custom Purple Build walk...";
+        demoSchedule(13200, () => {
+          cap.textContent = "Pressing Start on the custom Purple Build route...";
           startRoutePlayback({
             speed: 2,
-            demoDurationMs: 6000,
+            demoDurationMs: 9200,
             onComplete: () => {
               if (state.demo.active) runDemoScene(4);
             }
@@ -3188,21 +3270,23 @@
         });
       }
 
-      // SCENE 4: Live Record Mode -> Human Arrow Traces Street Path -> Saves to History
+      // SCENE 4 (~19.5s): Live Record Mode -> Human Arrow Traces Red Path -> Saves to History
       else if (num === 4) {
+        startSceneProgressBar(19500);
         title.textContent = "Live Record Mode → Road-Snap to History";
-        cap.textContent = "Clean map in Record mode — tracing live footpath at natural walking cadence...";
+        cap.textContent = "Opening Red Record Mode — planned routes clear so you see only your live trace...";
         setMapView("neo");
         switchPivot("record");
         if (window.innerWidth < 768) setMobileSnap("half");
 
-        demoSchedule(900, () => {
+        demoSchedule(2000, () => {
+          cap.textContent = "Pressing Start Recording — directional arrow traces the footpath at human pace...";
           startFreeformRecord();
-          runHumanRecordWalk(6800, () => {
+          runHumanRecordWalk(11500, () => {
             if (!state.demo.active) return;
             cap.textContent = "Walk finished & snapped via /v1/snap — saved directly into History!";
             finishFreeformRecord();
-            demoSchedule(3600, () => stopGuidedDemo());
+            demoSchedule(5800, () => stopGuidedDemo());
           });
         });
       }
@@ -3300,7 +3384,6 @@
         lng: place.lng,
         streets: place.streets || [`${place.name} Avenue`, `${place.name} Park Road`, "Canopy Lane", "Market Greenway"]
       };
-      // Prune stale detours from previous locations
       state.detours = state.detours.filter(d => haversineMeters([d.lat, d.lng], [place.lat, place.lng]) < 2200);
       generateLocalPois(state.anchor);
       fetchConditions(place.lat, place.lng);
@@ -3358,7 +3441,6 @@
           await applyPannedLocation();
         },
         () => {
-          // Smooth fallback pan to current anchor
           if (state.mapView === "3d" && map3d) map3d.flyTo({ center: [state.anchor.lng, state.anchor.lat], zoom: 15.4 });
           else if (map2d) map2d.setView([state.anchor.lat, state.anchor.lng], 15);
         },
@@ -3375,7 +3457,6 @@
       const sym = state.theme === "dark" ? "☀" : "☾";
       document.getElementById("themeBtnDesktop").textContent = sym;
 
-      // Cleanly dispose & rebuild 3D WebGL instance so Dark ⇄ Light never breaks 3D buildings/styles
       if (map3d) {
         const cam = {
           center: [map3d.getCenter().lng, map3d.getCenter().lat],
@@ -3418,6 +3499,7 @@
     }
 
     function switchPivot(pivot, fromMobileTap = false) {
+      if (!pivot) return;
       if (fromMobileTap && window.innerWidth < 768 && state.pivot === pivot) {
         setMobileSnap(state.mobileSnap === "peek" ? "half" : "peek");
         return;
@@ -3425,25 +3507,29 @@
 
       state.pivot = pivot;
       state.directionsOpen = false;
-      document.getElementById("mobileNextTurnBanner").classList.remove("open");
+      document.getElementById("mobileNextTurnBanner")?.classList.remove("open");
+      document.getElementById("layersFlyout")?.classList.remove("open");
+      if (map2d) map2d.closePopup();
 
       if (pivot !== "routes") stopRoutePlayback(true);
 
       document.querySelectorAll("[data-pivot]").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-pivot") === pivot);
       });
-      document.getElementById("savedPivotBtn").classList.toggle("active", pivot === "saved");
+      document.getElementById("savedPivotBtn")?.classList.toggle("active", pivot === "saved");
 
       document.querySelectorAll("[data-m-pivot]").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-m-pivot") === pivot);
       });
 
-      document.getElementById("desktopSearchWrap").style.display = pivot === "routes" ? "block" : "none";
-      document.getElementById("mobileSheetLabel").textContent = pivot.toUpperCase();
+      const deskSearch = document.getElementById("desktopSearchWrap");
+      if (deskSearch) deskSearch.style.display = pivot === "routes" ? "block" : "none";
+      const sheetLbl = document.getElementById("mobileSheetLabel");
+      if (sheetLbl) sheetLbl.textContent = pivot.toUpperCase();
 
       document.documentElement.setAttribute("data-mode", pivot === "record" ? "record" : state.mode);
 
-      if (window.innerWidth < 768 && fromMobileTap) {
+      if (window.innerWidth < 768) {
         if (pivot === "saved" || pivot === "history" || pivot === "settings") setMobileSnap("full");
         else setMobileSnap("half");
       }
@@ -3454,6 +3540,8 @@
         syncMapOverlays();
       }
       renderPanel();
+      const scrollEl = document.getElementById("panelScroll");
+      if (scrollEl) scrollEl.scrollTop = 0;
     }
 
     function setMode(mode) {
@@ -3511,18 +3599,22 @@
       if (mobLbl) mobLbl.textContent = `saved (${n})`;
     }
 
-    function exportCurrentGpx() {
-      const rt = activeDisplayRoute();
-      if (!rt || !rt.coords || !rt.coords.length) return;
-      const ptsXml = rt.coords.map(c => `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"></trkpt>`).join("\n");
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ZenPace">\n  <trk>\n    <name>${rt.name.replace(/[<>&]/g, "")}</name>\n    <trkseg>\n${ptsXml}\n    </trkseg>\n  </trk>\n</gpx>`;
+    function exportCoordsAsGpx(name, coords) {
+      if (!coords || !coords.length) return;
+      const ptsXml = coords.map(c => `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"></trkpt>`).join("\n");
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ZenPace">\n  <trk>\n    <name>${(name || "ZenPace Walk").replace(/[<>&]/g, "")}</name>\n    <trkseg>\n${ptsXml}\n    </trkseg>\n  </trk>\n</gpx>`;
       const blob = new Blob([gpx], { type: "application/gpx+xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${rt.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.gpx`;
+      a.download = `${(name || "zenpace-walk").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.gpx`;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentGpx() {
+      const rt = activeDisplayRoute();
+      if (rt && rt.coords) exportCoordsAsGpx(rt.name, rt.coords);
     }
 
     function setMobileSnap(snap) {
@@ -3573,9 +3665,9 @@
           </div>
           <div style="display:flex;gap:6px;">
             ${!state.record.active
-              ? `<button class="m-tile active" onclick="startFreeformRecord()">● START</button>`
+              ? `<button class="m-tile accent-red active" onclick="startFreeformRecord()">● START</button>`
               : `<button class="m-tile" onclick="togglePauseRecord()">${state.record.paused ? "RESUME" : "PAUSE"}</button>
-                 <button class="m-tile active" onclick="finishFreeformRecord()">■ FINISH</button>`}
+                 <button class="m-tile accent-red active" onclick="finishFreeformRecord()">■ FINISH</button>`}
           </div>`;
         return;
       }
@@ -3622,6 +3714,28 @@
             <polyline points="${coordsSvg.join(" ")}" fill="none" stroke="${accent}" stroke-width="2"/>
           </svg>
         </div>`;
+    }
+
+    function miniRouteSvgHtml(coords, accentColor) {
+      if (!coords || coords.length < 2) {
+        return `<svg width="56" height="44" viewBox="0 0 56 44" style="background:var(--bg-app);border:1px solid var(--border-subtle);flex-shrink:0;">
+          <polyline points="8,34 18,12 42,14 48,32 14,34" fill="none" stroke="${accentColor}" stroke-width="2.2"/>
+        </svg>`;
+      }
+      const lats = coords.map(c => c[0]);
+      const lngs = coords.map(c => c[1]);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+      const spanLat = Math.max(0.0002, maxLat - minLat);
+      const spanLng = Math.max(0.0002, maxLng - minLng);
+      const pts = coords.map(c => {
+        const x = 6 + ((c[1] - minLng) / spanLng) * 44;
+        const y = 38 - ((c[0] - minLat) / spanLat) * 32;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      return `<svg width="56" height="44" viewBox="0 0 56 44" style="background:var(--bg-app);border:1px solid var(--border-subtle);flex-shrink:0;">
+        <polyline points="${pts}" fill="none" stroke="${accentColor}" stroke-width="2.2"/>
+      </svg>`;
     }
 
     window.handleElevHover = function(ev) {
@@ -3868,17 +3982,17 @@
         return;
       }
 
-      // 3. LIVE FREEFORM RECORD PIVOT
+      // 3. LIVE FREEFORM RECORD PIVOT (CRIMSON RED ACCENT)
       if (state.pivot === "record") {
         const km = polylineKm(state.record.coords);
         const sec = state.record.elapsedSec;
         const mm = String(Math.floor(sec / 60)).padStart(2, "0");
         const ss = String(sec % 60).padStart(2, "0");
         box.innerHTML = `
-          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--orange);display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--red);display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="t-title">Live GPS Walk Recorder</span>
-              <span class="badge-tag" style="color:var(--orange);">${state.record.active ? (state.record.paused ? "PAUSED" : "● LIVE") : "READY"}</span>
+              <span class="badge-tag" style="color:var(--red);">${state.record.active ? (state.record.paused ? "PAUSED" : "● LIVE") : "READY"}</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:10px;">
@@ -3887,7 +4001,7 @@
               </div>
               <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:10px;">
                 <div class="t-micro" style="color:var(--fg-muted);">DISTANCE (KM)</div>
-                <div id="recLiveKm" class="t-hero" style="margin-top:2px;color:var(--orange);">${km.toFixed(2)}</div>
+                <div id="recLiveKm" class="t-hero" style="margin-top:2px;color:var(--red);">${km.toFixed(2)}</div>
               </div>
             </div>
             <div class="grid-3">
@@ -3906,64 +4020,131 @@
             </div>
 
             ${!state.record.active ? `
-              <button class="m-tile accent-orange active" style="height:42px;width:100%;" onclick="startFreeformRecord()">● START RECORDING</button>
+              <button class="m-tile accent-red active" style="height:42px;width:100%;" onclick="startFreeformRecord()">● START RECORDING</button>
             ` : `
               <div style="display:flex;gap:6px;">
                 <button class="m-tile" style="flex:1;height:40px;" onclick="togglePauseRecord()">${state.record.paused ? "▶ RESUME" : "❚❚ PAUSE"}</button>
-                <button class="m-tile accent-orange active" style="flex:1.2;height:40px;" onclick="finishFreeformRecord()">■ FINISH &amp; SNAP</button>
+                <button class="m-tile accent-red active" style="flex:1.2;height:40px;" onclick="finishFreeformRecord()">■ FINISH &amp; SNAP</button>
               </div>
             `}
             <div style="display:flex;gap:6px;">
               <button class="m-tile" style="flex:1;" onclick="pinRecordNote()">+ PIN NOTE</button>
-              <button class="m-tile" style="flex:1;" onclick="runHumanRecordWalk(7000)">DEMO WALK</button>
+              <button class="m-tile" style="flex:1;" onclick="runHumanRecordWalk(8500)">DEMO WALK</button>
             </div>
-            <div style="font-size:12px;color:var(--fg-muted);">Planned routes are hidden during recording. Move outdoors with GPS, tap the map, or run Demo Walk to trace your street path.</div>
+            <div style="font-size:12px;color:var(--fg-muted);">Planned routes are hidden during recording. Move outdoors with GPS, tap the map, or run Demo Walk to trace your red street path.</div>
           </div>`;
         return;
       }
 
-      // 4. HISTORY PIVOT
+      // 4. INTUITIVE ACTIVITY & WALK HISTORY PIVOT
       if (state.pivot === "history") {
-        const totalKm7d = state.history.reduce((s, h) => s + h.km, 0) + 9.4;
-        const bars = [3.2, 4.8, 0, 5.1, 2.1, 4.4, state.history[0] ? state.history[0].km : 2.5];
+        const filtered = state.historyFilter === "all"
+          ? state.history
+          : state.history.filter(h => (h.mode || "explore") === state.historyFilter);
+
+        const totalWalks = state.history.length + 12;
+        const totalKm7d = state.history.reduce((s, h) => s + Number(h.km || 0), 0) + 9.4;
+        const avgPace = "11:45";
+
+        const bars = [3.2, 4.8, 1.8, 5.1, 2.1, 4.4, state.history[0] ? Number(state.history[0].km) : 2.5];
         const maxB = Math.max(6, ...bars);
-        const days = ["M", "T", "W", "T", "F", "S", "S"];
+        const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "TODAY"];
 
         box.innerHTML = `
-          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-              <span class="t-micro" style="color:var(--fg-muted);">7-DAY VOLUME</span>
-              <span class="t-title" style="color:var(--mint);">${totalKm7d.toFixed(1)} km · ${kmToSteps(totalKm7d).toLocaleString()} steps</span>
+          <!-- Top Summary Metro Live Tiles -->
+          <div class="grid-3">
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-top:2px solid var(--mint);">
+              <div class="t-micro" style="color:var(--fg-muted);">THIS WEEK</div>
+              <div class="t-title" style="font-size:18px;margin-top:2px;">${totalKm7d.toFixed(1)} km</div>
+              <div style="font-size:11px;color:var(--fg-muted);">${kmToSteps(totalKm7d).toLocaleString()} steps</div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:66px;margin-top:10px;">
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-top:2px solid var(--orange);">
+              <div class="t-micro" style="color:var(--fg-muted);">WALKS</div>
+              <div class="t-title" style="font-size:18px;margin-top:2px;">${totalWalks}</div>
+              <div style="font-size:11px;color:var(--fg-muted);">5-day streak</div>
+            </div>
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-top:2px solid var(--purple);">
+              <div class="t-micro" style="color:var(--fg-muted);">AVG PACE</div>
+              <div class="t-title" style="font-size:18px;margin-top:2px;">${avgPace}</div>
+              <div style="font-size:11px;color:var(--fg-muted);">min / km</div>
+            </div>
+          </div>
+
+          <!-- 7-Day Activity Bar Chart -->
+          <div style="padding:12px;background:var(--bg-elev);border:1px solid var(--border-subtle);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="t-micro" style="color:var(--fg-muted);">7-DAY ACTIVITY LOG</span>
+              <span style="font-size:11px;color:var(--mint);font-weight:600;">GOAL: 20 KM / WK</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:78px;margin-top:10px;">
               ${bars.map((v, i) => `
-                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
-                  <div style="width:100%;height:${Math.max(4, Math.round((v / maxB) * 46))}px;background:${i === 6 ? "var(--mint)" : "var(--border-strong)"};"></div>
-                  <span style="font-size:10px;color:var(--fg-muted);">${days[i]}</span>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;">
+                  <span style="font-size:10px;color:${i === 6 ? "var(--mint)" : "var(--fg-muted)"};">${v.toFixed(1)}</span>
+                  <div style="width:100%;height:${Math.max(4, Math.round((v / maxB) * 44))}px;background:${i === 6 ? "var(--mint)" : "var(--border-strong)"};"></div>
+                  <span style="font-size:9px;font-weight:600;color:var(--fg-muted);">${days[i]}</span>
                 </div>
               `).join("")}
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${state.history.map(h => `
-              <div style="padding:11px;background:var(--bg-elev);border:1px solid ${state.activeHistoryId === h.id ? "var(--mint)" : "var(--border-subtle)"};cursor:pointer;" onclick="previewHistoryWalk('${h.id}')">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span class="t-micro" style="color:var(--fg-muted);">${h.date}</span>
-                  <span class="badge-tag">${(h.mode || "walk").toUpperCase()}</span>
-                </div>
-                <div class="t-title" style="margin-top:4px;">${h.name}</div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-                  <span class="route-compact-metrics">${h.km.toFixed(2)} km · ${h.durationMin} min · ${kmToSteps(h.km).toLocaleString()} steps</span>
-                  <span style="font-size:11px;color:var(--mint);">+${h.elevGain} m</span>
-                </div>
-                <div style="display:flex;gap:10px;margin-top:6px;font-size:11px;color:var(--fg-muted);">
-                  <span>♥ ${h.hrAvg} bpm</span>
-                  <span>⚡ ${h.cadence} spm</span>
-                  <span>🔥 ${h.kcal} kcal</span>
-                </div>
-                ${h.detourName ? `<div style="font-size:11px;color:var(--fg-secondary);margin-top:4px;">Detour: ${h.detourName}</div>` : ""}
-              </div>
+
+          <!-- Filter Bar -->
+          <div class="grid-4">
+            ${["all", "explore", "workout", "record"].map(f => `
+              <button type="button" class="m-tile ${state.historyFilter === f ? "active" : ""}" style="height:30px;font-size:11px;padding:0;" onclick="state.historyFilter='${f}';renderPanel();">${f === "record" ? "RECORDED" : f.toUpperCase()}</button>
             `).join("")}
+          </div>
+
+          <!-- Detailed Walk Log Cards -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${filtered.length === 0 ? `<div style="padding:14px;background:var(--bg-elev);border:1px solid var(--border-subtle);color:var(--fg-secondary);">No walks in this filter yet.</div>` : ""}
+            ${filtered.map(h => {
+              const cardColor = modeAccentHex(h.mode || "explore");
+              const paceStr = (h.durationMin / Math.max(0.2, h.km)).toFixed(1);
+              return `
+                <div class="hist-card ${state.activeHistoryId === h.id ? "selected" : ""}" style="border-left-color:${cardColor};">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="min-width:0;flex:1;">
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="badge-tag" style="color:${cardColor};">${h.mode === "record" ? "RECORDED" : (h.mode || "walk").toUpperCase()}</span>
+                        <span style="font-size:11px;color:var(--fg-muted);">${h.date}</span>
+                      </div>
+                      <div class="t-title" style="margin-top:4px;">${h.name}</div>
+                    </div>
+                    ${miniRouteSvgHtml(h.coords, cardColor)}
+                  </div>
+
+                  <div class="hist-stat-grid">
+                    <div>
+                      <div class="t-micro" style="font-size:10px;color:var(--fg-muted);">DIST</div>
+                      <div style="font-size:13px;font-weight:600;">${Number(h.km).toFixed(2)} km</div>
+                    </div>
+                    <div>
+                      <div class="t-micro" style="font-size:10px;color:var(--fg-muted);">TIME</div>
+                      <div style="font-size:13px;font-weight:600;">${h.durationMin} min</div>
+                    </div>
+                    <div>
+                      <div class="t-micro" style="font-size:10px;color:var(--fg-muted);">PACE</div>
+                      <div style="font-size:13px;font-weight:600;">${paceStr} /km</div>
+                    </div>
+                    <div>
+                      <div class="t-micro" style="font-size:10px;color:var(--fg-muted);">STEPS</div>
+                      <div style="font-size:13px;font-weight:600;">${kmToSteps(h.km).toLocaleString()}</div>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fg-secondary);">
+                    <span>♥ ${h.hrAvg} bpm · ⚡ ${h.cadence} spm · 🔥 ${h.kcal} kcal · ▲ +${h.elevGain} m</span>
+                  </div>
+                  ${h.detourName ? `<div style="font-size:11px;color:var(--mint);">☕ Pit Stop: ${h.detourName}</div>` : ""}
+
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="m-tile" style="flex:1;height:30px;font-size:11px;" onclick="previewHistoryWalk('${h.id}')">SHOW ON MAP</button>
+                    <button type="button" class="m-tile active" style="flex:1;height:30px;font-size:11px;" onclick="rewalkHistoryItem('${h.id}')">↻ WALK AGAIN</button>
+                    <button type="button" class="m-tile" style="height:30px;padding:0 9px;font-size:11px;" onclick="exportHistoryGpx('${h.id}')">GPX</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>`;
         return;
       }
@@ -4050,12 +4231,49 @@
       state.activeHistoryId = hId;
       const h = state.history.find(x => x.id === hId);
       if (h && h.anchor) {
-        if (h.coords.length === 0) {
+        if (!h.coords || h.coords.length === 0) {
           h.coords = buildCleanGeometricFallback([h.anchor.lat, h.anchor.lng], h.km, 0, true).coords;
         }
         syncMapOverlays(true);
       }
       renderPanel();
+    };
+
+    window.rewalkHistoryItem = function(hId) {
+      const h = state.history.find(x => x.id === hId);
+      if (!h) return;
+      if (!h.coords || h.coords.length === 0) {
+        const anc = h.anchor || state.anchor;
+        h.coords = buildCleanGeometricFallback([anc.lat, anc.lng], h.km, 0, true).coords;
+      }
+      const elev = generateElevationProfile(h.km, state.readiness, 0);
+      const replayRoute = {
+        id: "rewalk-" + Date.now(),
+        name: h.name,
+        via: "Re-walking saved history track",
+        km: Number(h.km),
+        coords: h.coords.slice(),
+        steps: normalizeStepsForRoute([], h.coords, state.anchor.streets || ["Greenway Path"], h.name),
+        elevPts: elev.pts,
+        elevGain: h.elevGain || elev.gain,
+        elevMin: elev.minE,
+        elevMax: elev.maxE,
+        terrain: elev.terrain
+      };
+      state.mode = h.mode === "workout" ? "workout" : "explore";
+      state.routes.unshift(replayRoute);
+      state.selectedRouteIdx = 0;
+      switchPivot("routes");
+      syncMapOverlays(true);
+    };
+
+    window.exportHistoryGpx = function(hId) {
+      const h = state.history.find(x => x.id === hId);
+      if (!h) return;
+      const coords = (h.coords && h.coords.length > 1)
+        ? h.coords
+        : buildCleanGeometricFallback([h.anchor?.lat || state.anchor.lat, h.anchor?.lng || state.anchor.lng], h.km, 0, true).coords;
+      exportCoordsAsGpx(h.name, coords);
     };
 
     window.loadSavedWalk = async function(idx) {
@@ -4112,11 +4330,29 @@
       }
     }
 
+    function bindPivotDelegation() {
+      const deskNav = document.getElementById("desktopPivotBar");
+      if (deskNav) {
+        deskNav.addEventListener("click", e => {
+          const btn = e.target.closest("[data-pivot]");
+          if (btn) switchPivot(btn.getAttribute("data-pivot"), false);
+        });
+      }
+      const mobNav = document.getElementById("mobileBottomNav");
+      if (mobNav) {
+        mobNav.addEventListener("click", e => {
+          const btn = e.target.closest("[data-m-pivot]");
+          if (btn) switchPivot(btn.getAttribute("data-m-pivot"), true);
+        });
+      }
+    }
+
     /* =========================================================================
        BOOT SEQUENCE
        ========================================================================= */
     window.addEventListener("DOMContentLoaded", () => {
       init2DMap();
+      bindPivotDelegation();
       generateLocalPois(state.anchor);
       setupSearchInput("desktopSearchInput", "desktopSuggestList");
       setupSearchInput("mobileSearchInput", "mobileSuggestList");
