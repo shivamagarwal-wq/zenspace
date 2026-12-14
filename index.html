@@ -996,7 +996,7 @@
         gap: 10px;
         flex: 1;
       }
-      .desktop-search-block { display: none; }
+      .desktop-search-block { display: none !important; }
 
       #mobileBottomNav {
         display: grid;
@@ -1125,17 +1125,13 @@
   <div id="appShell">
     <!-- Left Desktop Studio Sidebar / Mobile 3-Snap Metro Bottom Sheet -->
     <aside id="sidebar" data-snap="half">
-      <!-- Mobile 3-Snap Handle Bar -->
-      <div id="sheetGrabBar">
+      <!-- Mobile Clean Drag Handle Bar -->
+      <div id="sheetGrabBar" onclick="cycleMobileSnapTap(event)">
         <div style="display:flex;align-items:center;gap:8px;">
           <div class="grab-pill"></div>
-          <span id="mobileSheetLabel" class="t-micro" style="color:var(--fg-muted);">ROUTES</span>
+          <span id="mobileSheetLabel" class="t-micro" style="color:var(--fg-muted);">SETUP</span>
         </div>
-        <div style="display:flex;gap:4px;">
-          <button class="snap-chip" data-snap-btn="peek" onclick="setMobileSnap('peek')">PEEK</button>
-          <button class="snap-chip active" data-snap-btn="half" onclick="setMobileSnap('half')">HALF</button>
-          <button class="snap-chip" data-snap-btn="full" onclick="setMobileSnap('full')">FULL</button>
-        </div>
+        <button type="button" id="mobileSnapToggleBtn" class="snap-chip" onclick="event.stopPropagation();toggleMobileSheetExpand();">▴ FULL</button>
       </div>
 
       <!-- Mobile Peek Summary Strip -->
@@ -1446,7 +1442,9 @@
       theme: "dark",
       pivot: "routes",        // 'routes' | 'record' | 'history' | 'settings' | 'saved'
       mode: "explore",        // 'explore' | 'workout' | 'build'
+      routeStep: "setup",     // 'setup' (mood/ring/glasses) | 'results' (loaded routes)
       intentSource: "ring",   // 'ring' | 'custom'
+      glassesConnected: true, // Prototype Smartglasses BLE ready toggle
       mood: "calm",           // 'calm' | 'reset' | 'social' | 'focus' | 'energized'
       readiness: 2,           // 1..5
       ringProfileIdx: 0,
@@ -3420,14 +3418,17 @@
         switchPivot("routes");
         setMapView("neo");
         state.mode = "explore";
+        state.routeStep = "setup";
         document.documentElement.setAttribute("data-mode", "explore");
         state.readiness = 2;
         state.targetKm = 2;
         await generateRoutesForCurrentState();
         document.getElementById("demoRingCard").classList.add("open");
 
-        demoSchedule(4200, () => {
-          cap.textContent = "Step 2: Browsing calibrated 2.0 km routes — inspecting Option 2 on the map...";
+        demoSchedule(3200, () => {
+          state.routeStep = "results";
+          renderPanel();
+          cap.textContent = "Step 2: Routes loaded! Browsing calibrated 2.0 km options — inspecting Option 2...";
           selectRouteIndex(1);
         });
         demoSchedule(8200, () => {
@@ -3446,6 +3447,7 @@
         startSceneProgressBar(21500);
         title.textContent = "3D Flyover + Smartglasses AR → History";
         cap.textContent = "Pressing Start: Switching to 3D View with Smartglasses AR turn prompts & live Ring BPM...";
+        state.routeStep = "results";
         switchPivot("routes");
         if (!state.routes.length) await generateRoutesForCurrentState();
         setMapView("3d");
@@ -3781,9 +3783,8 @@
       });
 
       const deskSearch = document.getElementById("desktopSearchWrap");
-      if (deskSearch) deskSearch.style.display = pivot === "routes" ? "block" : "none";
-      const sheetLbl = document.getElementById("mobileSheetLabel");
-      if (sheetLbl) sheetLbl.textContent = pivot.toUpperCase();
+      if (deskSearch) deskSearch.style.display = (pivot === "routes" && window.innerWidth >= 768) ? "block" : "none";
+      updateMobileSheetHeaderLabel();
 
       document.documentElement.setAttribute("data-mode", pivot === "record" ? "record" : state.mode);
 
@@ -3814,7 +3815,11 @@
       if (mode === "explore" || mode === "workout") {
         const opts = KM_OPTIONS[mode];
         if (!opts.includes(state.targetKm)) state.targetKm = opts[0];
-        generateRoutesForCurrentState();
+        if (state.routeStep === "results") {
+          generateRoutesForCurrentState();
+        } else {
+          renderPanel();
+        }
       } else {
         renderPanel();
         syncMapOverlays();
@@ -3878,13 +3883,35 @@
       if (rt && rt.coords) exportCoordsAsGpx(rt.name, rt.coords);
     }
 
+    function updateMobileSheetHeaderLabel() {
+      const sheetLbl = document.getElementById("mobileSheetLabel");
+      if (!sheetLbl) return;
+      if (state.pivot === "routes") {
+        if (state.mode === "build") sheetLbl.textContent = "BUILD ROUTE";
+        else if (state.directionsOpen) sheetLbl.textContent = "DIRECTIONS";
+        else sheetLbl.textContent = state.routeStep === "setup" ? "SETUP WALK" : "ROUTE OPTIONS";
+      } else {
+        sheetLbl.textContent = state.pivot.toUpperCase();
+      }
+    }
+
+    window.toggleMobileSheetExpand = function() {
+      setMobileSnap(state.mobileSnap === "full" ? "half" : "full");
+    };
+
+    window.cycleMobileSnapTap = function() {
+      const next = state.mobileSnap === "peek" ? "half" : (state.mobileSnap === "half" ? "full" : "peek");
+      setMobileSnap(next);
+    };
+
     function setMobileSnap(snap) {
       state.mobileSnap = snap;
       const sb = document.getElementById("sidebar");
       sb.setAttribute("data-snap", snap);
-      document.querySelectorAll("[data-snap-btn]").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-snap-btn") === snap);
-      });
+      const toggleBtn = document.getElementById("mobileSnapToggleBtn");
+      if (toggleBtn) {
+        toggleBtn.textContent = snap === "full" ? "▾ MAP" : (snap === "peek" ? "▴ OPEN" : "▴ FULL");
+      }
       renderMobilePeekStrip();
       setTimeout(() => {
         if (map2d) map2d.invalidateSize(false);
@@ -4155,114 +4182,117 @@
           return;
         }
 
-        // EXPLORE & WORKOUT VIEW: Sync with Arzen Ring OR Custom Mood
+        // EXPLORE & WORKOUT VIEW: 2-Step Flow (Step 1: Setup Mood/Ring/Glasses -> Step 2: Loaded Routes)
+        updateMobileSheetHeaderLabel();
         const moods = ["calm", "reset", "social", "focus", "energized"];
         const rMeta = READINESS_META[state.readiness] || READINESS_META[2];
         const rd = state.ringData;
-
-        const sourceSelectorHtml = `
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button type="button" class="m-tile ${state.intentSource === "ring" ? "active" : ""}" style="height:32px;font-size:11px;" onclick="setIntentSource('ring')">◎ SYNC WITH RING</button>
-            <button type="button" class="m-tile ${state.intentSource === "custom" ? "active" : ""}" style="height:32px;font-size:11px;" onclick="setIntentSource('custom')">✦ CUSTOM MOOD</button>
-          </div>`;
-
-        const moodOrRingHtml = state.intentSource === "ring"
-          ? `
-            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--mode-accent);display:flex;flex-direction:column;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span class="t-micro" style="color:var(--mode-accent);">◎ ${rd.lastSync.toUpperCase()}</span>
-                <button type="button" class="m-tile" style="height:26px;padding:0 8px;font-size:10px;" onclick="triggerArzenRingSync()">${state.ringSyncing ? "SYNCING..." : "↻ SYNC RING"}</button>
-              </div>
-              <div class="grid-4">
-                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
-                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SLEEP</div>
-                  <div style="font-size:13px;font-weight:600;">${rd.sleep}</div>
-                </div>
-                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
-                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">HRV</div>
-                  <div style="font-size:13px;font-weight:600;color:var(--mode-accent);">${rd.hrv} ms</div>
-                </div>
-                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
-                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">REST HR</div>
-                  <div style="font-size:13px;font-weight:600;">${rd.restHr} bpm</div>
-                </div>
-                <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
-                  <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SCORE</div>
-                  <div style="font-size:13px;font-weight:600;">${rd.recovery}%</div>
-                </div>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fg-secondary);">
-                <span>${rd.note}</span>
-                <span class="badge-tag"><span class="metro-emoji">${rMeta.emoji}</span> ${rMeta.label} · ${state.mood.toUpperCase()}</span>
-              </div>
-            </div>`
-          : `
-            <div class="grid-5">
-              ${moods.map(m => `<button type="button" class="mood-btn ${state.mood === m ? "active" : ""}" onclick="state.mood='${m}';generateRoutesForCurrentState();">${m.toUpperCase()}</button>`).join("")}
-            </div>`;
-
-        const moodStrip = `${sourceSelectorHtml}${moodOrRingHtml}`;
-
         const kmChoices = KM_OPTIONS[state.mode === "workout" ? "workout" : "explore"];
         const paceInfo = PACE_PRESETS[state.paceKey] || PACE_PRESETS.steady;
         const targetSummary = state.unitMode === "steps"
           ? formatStepsShort(kmToSteps(state.targetKm)).toUpperCase()
           : `${state.targetKm} KM`;
-        const summaryLine = `<span class="metro-emoji">${rMeta.emoji}</span> L${state.readiness} · ${targetSummary} · ${paceInfo.label} · ${state.isLoop ? "LOOP" : "ONE-WAY"}${state.avoidWaterlogs ? " · DRY" : ""}`;
 
-        const configHtml = `
-          <div>
-            <button type="button" class="config-bar" onclick="state.configOpen=!state.configOpen;renderPanel();">
-              <span style="display:inline-flex;align-items:center;gap:8px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2">
-                  <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.3" fill="var(--bg-elev)"/>
-                  <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.3" fill="var(--bg-elev)"/>
-                  <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.3" fill="var(--bg-elev)"/>
-                </svg>
-                <span>${summaryLine}</span>
-              </span>
-              <span>${state.configOpen ? "▴" : "▾"}</span>
-            </button>
-            <div class="config-drawer ${state.configOpen ? "open" : ""}">
-              <div>
-                <div class="t-micro" style="color:var(--fg-muted);margin-bottom:5px;">READINESS</div>
+        // STEP 1: SELECT MODE, RING & GLASSES OR CUSTOM MOOD, TARGET -> FIND ROUTES
+        if (state.routeStep === "setup") {
+          const sourceSelectorHtml = `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button type="button" class="m-tile ${state.intentSource === "ring" ? "active" : ""}" style="height:34px;font-size:11px;" onclick="setIntentSource('ring')">◎ RING &amp; GLASSES</button>
+              <button type="button" class="m-tile ${state.intentSource === "custom" ? "active" : ""}" style="height:34px;font-size:11px;" onclick="setIntentSource('custom')">✦ CUSTOM MOOD</button>
+            </div>`;
+
+          const moodOrRingHtml = state.intentSource === "ring"
+            ? `
+              <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--mode-accent);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span class="t-micro" style="color:var(--mode-accent);">◎ ${rd.lastSync.toUpperCase()}</span>
+                  <button type="button" class="m-tile" style="height:26px;padding:0 8px;font-size:10px;" onclick="triggerArzenRingSync()">${state.ringSyncing ? "SYNCING..." : "↻ SYNC RING"}</button>
+                </div>
+                <div class="grid-4">
+                  <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                    <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SLEEP</div>
+                    <div style="font-size:13px;font-weight:600;">${rd.sleep}</div>
+                  </div>
+                  <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                    <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">HRV</div>
+                    <div style="font-size:13px;font-weight:600;color:var(--mode-accent);">${rd.hrv} ms</div>
+                  </div>
+                  <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                    <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">REST HR</div>
+                    <div style="font-size:13px;font-weight:600;">${rd.restHr} bpm</div>
+                  </div>
+                  <div style="background:var(--bg-app);border:1px solid var(--border-subtle);padding:5px 6px;">
+                    <div class="t-micro" style="font-size:9px;color:var(--fg-muted);">SCORE</div>
+                    <div style="font-size:13px;font-weight:600;">${rd.recovery}%</div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:2px;border-top:1px solid var(--border-subtle);">
+                  <span style="font-size:11px;color:var(--fg-secondary);">👓 Smartglasses HUD · <strong>${state.glassesConnected ? "PAIRED (94%)" : "STANDBY"}</strong></span>
+                  <button type="button" class="m-tile ${state.glassesConnected ? "active" : ""}" style="height:24px;padding:0 8px;font-size:10px;" onclick="state.glassesConnected=!state.glassesConnected;renderPanel();">${state.glassesConnected ? "✓ READY" : "CONNECT"}</button>
+                </div>
+              </div>`
+            : `
+              <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);border-left:3px solid var(--mode-accent);display:flex;flex-direction:column;gap:8px;">
+                <div class="t-micro" style="color:var(--fg-muted);">SELECT WALK MOOD</div>
                 <div class="grid-5">
-                  ${[1, 2, 3, 4, 5].map(lvl => {
-                    const rm = READINESS_META[lvl];
-                    return `<button type="button" class="m-tile ${state.readiness === lvl ? "active" : ""}" style="height:44px;padding:0;flex-direction:column;gap:2px;" title="${rm.label} · ${rm.desc}" onclick="state.readiness=${lvl};generateRoutesForCurrentState();">
-                      <span class="metro-emoji" style="font-size:14px;">${rm.emoji}</span>
-                      <span style="font-size:11px;font-weight:700;">L${lvl}</span>
-                    </button>`;
-                  }).join("")}
+                  ${moods.map(m => `<button type="button" class="mood-btn ${state.mood === m ? "active" : ""}" onclick="state.mood='${m}';renderPanel();">${m.toUpperCase()}</button>`).join("")}
                 </div>
+                <div>
+                  <div class="t-micro" style="color:var(--fg-muted);margin-bottom:5px;">INTENSITY</div>
+                  <div class="grid-5">
+                    ${[1, 2, 3, 4, 5].map(lvl => {
+                      const rm = READINESS_META[lvl];
+                      return `<button type="button" class="m-tile ${state.readiness === lvl ? "active" : ""}" style="height:40px;padding:0;flex-direction:column;gap:1px;" title="${rm.label} · ${rm.desc}" onclick="state.readiness=${lvl};renderPanel();">
+                        <span class="metro-emoji" style="font-size:13px;">${rm.emoji}</span>
+                        <span style="font-size:10px;font-weight:700;">L${lvl}</span>
+                      </button>`;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>`;
+
+          const quickTargetHtml = `
+            <div style="padding:10px;background:var(--bg-elev);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-micro" style="color:var(--fg-muted);">TARGET DISTANCE</span>
+                <button type="button" style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="state.unitMode=state.unitMode==='km'?'steps':'km';renderPanel();">${state.unitMode === "km" ? "KM ⇄ STEPS" : "STEPS ⇄ KM"}</button>
               </div>
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                  <span class="t-micro" style="color:var(--fg-muted);">TARGET</span>
-                  <button type="button" style="background:none;border:none;color:var(--mode-accent);font-size:11px;font-weight:700;cursor:pointer;" onclick="state.unitMode=state.unitMode==='km'?'steps':'km';renderPanel();">KM ⇄ STEPS (${state.stepLengthCm} CM)</button>
-                </div>
-                <div class="grid-4">
-                  ${kmChoices.map(k => {
-                    const lbl = state.unitMode === "steps" ? formatStepsShort(kmToSteps(k)).replace(" steps", "").toUpperCase() : `${k} KM`;
-                    return `<button type="button" class="m-tile ${state.targetKm === k ? "active" : ""}" style="height:32px;padding:0;font-size:12px;" onclick="state.targetKm=${k};generateRoutesForCurrentState();">${lbl}</button>`;
-                  }).join("")}
-                </div>
-              </div>
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                  <span class="t-micro" style="color:var(--fg-muted);">PACE</span>
-                  <span class="t-micro" style="color:var(--mode-accent);">${paceInfo.minPerKm.toFixed(1)} MIN/KM · ${paceInfo.kmh.toFixed(1)} KM/H</span>
-                </div>
-                <div class="grid-4">
-                  ${Object.keys(PACE_PRESETS).map(pk => `<button type="button" class="m-tile ${state.paceKey === pk ? "active" : ""}" style="height:32px;padding:0;font-size:11px;" onclick="state.paceKey='${pk}';renderPanel();">${PACE_PRESETS[pk].label}</button>`).join("")}
-                </div>
+              <div class="grid-4">
+                ${kmChoices.map(k => {
+                  const lbl = state.unitMode === "steps" ? formatStepsShort(kmToSteps(k)).replace(" steps", "").toUpperCase() : `${k} KM`;
+                  return `<button type="button" class="m-tile ${state.targetKm === k ? "active" : ""}" style="height:32px;padding:0;font-size:12px;" onclick="state.targetKm=${k};renderPanel();">${lbl}</button>`;
+                }).join("")}
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button type="button" class="m-tile ${state.isLoop ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.isLoop=!state.isLoop;generateRoutesForCurrentState();">${state.isLoop ? "LOOP" : "ONE-WAY"}</button>
-                <button type="button" class="m-tile ${state.avoidWaterlogs ? "active" : ""}" style="height:32px;font-size:12px;" onclick="state.avoidWaterlogs=!state.avoidWaterlogs;generateRoutesForCurrentState();">AVOID WATERLOGS</button>
+                <button type="button" class="m-tile ${state.isLoop ? "active" : ""}" style="height:30px;font-size:11px;" onclick="state.isLoop=!state.isLoop;renderPanel();">${state.isLoop ? "↻ LOOP ROUTE" : "→ ONE-WAY"}</button>
+                <button type="button" class="m-tile ${state.avoidWaterlogs ? "active" : ""}" style="height:30px;font-size:11px;" onclick="state.avoidWaterlogs=!state.avoidWaterlogs;renderPanel();">DRY PATHS</button>
               </div>
+            </div>`;
+
+          const ctaHtml = `
+            <button type="button" class="m-tile active" style="width:100%;height:42px;font-size:13px;letter-spacing:0.05em;" onclick="launchRouteResults()">FIND ${targetSummary} ROUTES →</button>`;
+
+          box.innerHTML = `${modeRow}${sourceSelectorHtml}${moodOrRingHtml}${quickTargetHtml}${ctaHtml}`;
+          return;
+        }
+
+        // STEP 2: LOADED ROUTE OPTIONS + COMPACT BAR WITH "CHANGE" BUTTON TO EDIT MOOD/RING
+        const sourceTag = state.intentSource === "ring"
+          ? `◎ RING ${rd.recovery}%`
+          : `✦ ${state.mood.toUpperCase()}`;
+        const glassesTag = state.glassesConnected ? " · 👓" : "";
+        const activeSetupSummary = `
+          <button type="button" class="route-card-compact" style="width:100%;text-align:left;padding:9px 10px;border-left:3px solid var(--mode-accent);" onclick="openRouteSetupStep()" title="Edit mood, ring &amp; route filters" aria-label="Edit mood, ring and route filters">
+            <div style="min-width:0;display:flex;flex-direction:column;gap:2px;">
+              <div class="t-micro" style="color:var(--mode-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.mode.toUpperCase()} · ${sourceTag}${glassesTag}</div>
+              <div style="font-size:12px;color:var(--fg-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span class="metro-emoji">${rMeta.emoji}</span> L${state.readiness} · ${targetSummary} · ${paceInfo.label} · ${state.isLoop ? "LOOP" : "ONE-WAY"}</div>
             </div>
-          </div>`;
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mode-accent)" stroke-width="2.2" style="flex-shrink:0;">
+              <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.3" fill="var(--bg-elev)"/>
+              <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.3" fill="var(--bg-elev)"/>
+              <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.3" fill="var(--bg-elev)"/>
+            </svg>
+          </button>`;
 
         const sel = state.routes[state.selectedRouteIdx];
         let cardsHtml = "";
@@ -4313,7 +4343,7 @@
           });
         }
 
-        box.innerHTML = `${modeRow}${moodStrip}${configHtml}${cardsHtml}`;
+        box.innerHTML = `${activeSetupSummary}${cardsHtml}`;
         return;
       }
 
@@ -4632,16 +4662,32 @@
       }
     });
 
+    window.launchRouteResults = async function() {
+      state.routeStep = "results";
+      updateMobileSheetHeaderLabel();
+      await generateRoutesForCurrentState();
+      const scrollEl = document.getElementById("panelScroll");
+      if (scrollEl) scrollEl.scrollTop = 0;
+    };
+
+    window.openRouteSetupStep = function() {
+      stopRoutePlayback(true);
+      state.directionsOpen = false;
+      state.routeStep = "setup";
+      updateMobileSheetHeaderLabel();
+      renderPanel();
+      const scrollEl = document.getElementById("panelScroll");
+      if (scrollEl) scrollEl.scrollTop = 0;
+    };
+
     window.setIntentSource = function(src) {
       state.intentSource = src === "custom" ? "custom" : "ring";
       if (state.intentSource === "ring") {
         const prof = RING_PROTO_PROFILES[state.ringProfileIdx % RING_PROTO_PROFILES.length];
         state.readiness = prof.readiness;
         state.mood = prof.mood;
-        generateRoutesForCurrentState();
-      } else {
-        renderPanel();
       }
+      renderPanel();
     };
 
     window.triggerArzenRingSync = function() {
@@ -4730,6 +4776,7 @@
       state.mode = h.mode === "workout" ? "workout" : "explore";
       state.routes.unshift(replayRoute);
       state.selectedRouteIdx = 0;
+      state.routeStep = "results";
       switchPivot("routes");
       syncMapOverlays(true);
     };
@@ -4748,6 +4795,7 @@
       if (!sv) return;
       state.mode = sv.mode === "workout" ? "workout" : "explore";
       document.documentElement.setAttribute("data-mode", state.mode);
+      state.routeStep = "results";
       if (sv.anchor) {
         await selectNewAnchor({ name: sv.anchor.name, area: "Saved Walk", lat: sv.anchor.lat, lng: sv.anchor.lng });
       }
